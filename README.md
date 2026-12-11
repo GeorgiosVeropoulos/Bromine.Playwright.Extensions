@@ -18,7 +18,7 @@ dotnet add package Bromine.Playwright.Extensions
 Or add to your `.csproj`:
 
 ```xml
-<PackageReference Include="Bromine.Playwright.Extensions" Version="1.6.0" />
+<PackageReference Include="Bromine.Playwright.Extensions" Version="1.7.0" />
 ```
 
 ---
@@ -512,6 +512,77 @@ from the OS in headless mode, and Debian 11 is no longer supported.
 - `Scroll` option on actions — a per-call option you pass to Playwright directly; nothing to assert
 - `BrowserContextStorageStateOptions.Credentials` — inert in 1.62 (see above); revisit when it works
 
+### 10. Playwright 1.63 APIs
+
+```csharp
+using Bromine.Playwright.Extensions.Assertions;
+using Bromine.Playwright.Extensions.Builders;
+using Bromine.Playwright.Extensions.Extensions;
+
+// Per-action aria snapshots and screenshots in the trace (TracingStartOptions, 1.63)
+var context = await BrowserContextBuilder.For(browser)
+    .WithTracing()
+    .WithTracingSnapshots(aria: true, screen: true)
+    // Different HTTP Basic logins per origin (HttpCredentialsList, 1.63)
+    .WithHttpCredentialsFor("https://api.example.com", "api-user", apiPassword)
+    .WithHttpCredentialsFor("https://admin.example.com", "admin", adminPassword)
+    .WithHttpCredentials("default-user", defaultPassword)   // fallback for every other origin
+    .BuildAsync();
+
+// Run an action and wait until the dialog it opens has been closed (IPage.DialogClosed, 1.63)
+page.Dialog += async (_, d) => await d.AcceptAsync();
+IDialog dialog = await page.WaitForDialogClosedAsync(() => page.ClickAsync("#delete"));
+
+// Count only visible matches (ILocator.Visible, 1.63)
+await page.Locator(".toast").Should().HaveVisibleCountAsync(1);
+await page.Locator("li").Visible.Should().HaveCountGreaterThanAsync(3);
+```
+
+`WithTracingSnapshots` enables tracing on its own with `WithTracing`'s defaults, or refines flags
+already set when called after it, like `WithLiveTracing`. The trace gains `aria/*.json` and
+`screenshots/*.png` entries for each action (before, during and after).
+
+`WithHttpCredentialsFor` accepts an origin (scheme, host, optional port) and rejects paths, queries,
+fragments, user info and non-http(s) schemes. The origin is normalised the way browsers serialise
+it (lower case, punycode host, default port dropped), so it matches Playwright's string comparison.
+Calling it again for the same origin replaces the earlier entry. Origin-specific entries win where
+they match; credentials from `WithHttpCredentials` become the catch-all for everything else.
+
+`WaitForDialogClosedAsync` subscribes before running the action, so a dialog that opens and closes
+straight away is not missed, and it also waits for a dialog opened later (from a timer, say).
+Closing the dialog is up to your `page.Dialog` handler. With no handler Playwright dismisses it
+automatically, which counts too. It throws `TimeoutException` after `timeoutMs` (0 waits
+indefinitely), or after `PlaywrightDefaults.ActionTimeout` when that isn't set. If the page closes
+or crashes while waiting, it fails at once with a `PlaywrightException`.
+
+`HaveVisibleCountAsync` delegates to Playwright's `ToHaveCountAsync` on `locator.Visible`, so it
+retries the same way. For comparisons, start from `locator.Visible` as shown.
+
+#### Caveats found while testing 1.63
+
+Verified against Microsoft.Playwright 1.63.0 on Chromium, Firefox and WebKit:
+
+| API | Status |
+|---|---|
+| `TracingStartOptions.AriaSnapshots` / `ScreenSnapshots` | Work on all three engines; independent of `Snapshots`. |
+| `HttpCredentialsList` | Works and is scoped by origin. **Firefox:** a request to an origin with no matching entry fails navigation with `NS_ERROR_NET_EMPTY_RESPONSE` instead of showing the 401 page. |
+| `IPage.DialogClosed` / `IBrowserContext.DialogClosed` | Fire on all engines, including when Playwright auto-dismisses a dialog that has no handler. |
+| `ILocator.Visible` | Works; equivalent to `Filter(new() { Visible = true })`. |
+| `BrowserContextStorageStateOptions.Opfs` | Saves OPFS files on Chromium and Firefox. On WebKit the page's own OPFS write failed in testing, so there was nothing to save. |
+
+#### Breaking changes in Playwright 1.63
+
+None in the .NET surface: 12 members added, nothing removed. Ubuntu 20.04 is no longer supported.
+
+#### Intentionally not wrapped from 1.63
+
+- `ILocator.Visible`, `FrameLocator()` without a selector — already a one-property / one-call API
+- `BrowserContextStorageStateOptions.Opfs` / `APIRequestContextStorageStateOptions.Opfs` — this
+  library has no save-storage-state helper to put it on
+- `IAPIRequestContext.Tracing` (not in the release notes) — tracing for API-only contexts; start it
+  directly
+- `IBrowserContext.DialogClosed` — `WaitForDialogClosedAsync` covers the per-page case
+
 ---
 
 ## Static Analysis — Unawaited Assertion Detection
@@ -627,7 +698,7 @@ The `.nupkg` includes the library DLL, XML docs, and the bundled Roslyn analyzer
 dotnet nuget add source /path/to/nupkgs --name LocalBromine
 
 # Install
-dotnet add package Bromine.Playwright.Extensions --version 1.6.0
+dotnet add package Bromine.Playwright.Extensions --version 1.7.0
 ```
 
 ---
@@ -635,7 +706,7 @@ dotnet add package Bromine.Playwright.Extensions --version 1.6.0
 ## Requirements
 
 - .NET 8.0+
-- Microsoft.Playwright 1.62.0+
+- Microsoft.Playwright 1.63.0+
 
 ## Contributing
 

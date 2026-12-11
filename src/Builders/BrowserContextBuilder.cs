@@ -30,6 +30,7 @@ public class BrowserContextBuilder
     private ColorScheme? _colorScheme;
     private IEnumerable<string>? _permissions;
     private HttpCredentials? _httpCredentials;
+    private readonly List<HttpCredentials> _originHttpCredentials = new();
     private Geolocation? _geolocation;
     private bool? _javaScriptEnabled;
     private bool? _acceptDownloads;
@@ -58,6 +59,8 @@ public class BrowserContextBuilder
     private bool _tracingSnapshots;
     private bool _tracingSources;
     private bool _tracingLive;
+    private bool _tracingAriaSnapshots;
+    private bool _tracingScreenSnapshots;
 
     private BrowserContextBuilder(IBrowser browser)
     {
@@ -157,6 +160,49 @@ public class BrowserContextBuilder
     {
         _httpCredentials = new HttpCredentials { Username = username, Password = password };
         return this;
+    }
+
+    /// <summary>
+    /// Add HTTP credentials sent only to <paramref name="origin"/> (scheme, host and port, e.g.
+    /// <c>https://api.example.com</c>). Call it once per origin to log in to several hosts with
+    /// different accounts. Requires Playwright 1.63 or newer.
+    /// <para>
+    /// Combines with <see cref="WithHttpCredentials"/>: those become the fallback for every other
+    /// origin, and the origin-specific entries win where they match.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="origin"/> is not an absolute http(s) URL, or has a path.</exception>
+    public BrowserContextBuilder WithHttpCredentialsFor(string origin, string username, string password)
+    {
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            throw new ArgumentException(
+                $"Origin must be an absolute http(s) URL with no path, query or user info, e.g. https://api.example.com; got '{origin}'.",
+                nameof(origin));
+        }
+
+        var normalized = ToBrowserOrigin(uri);
+        // Last call for an origin wins, matching WithHttpCredentials; Playwright itself would use the first match.
+        _originHttpCredentials.RemoveAll(c => c.Origin == normalized);
+        _originHttpCredentials.Add(new HttpCredentials
+        {
+            Origin = normalized,
+            Username = username,
+            Password = password
+        });
+        return this;
+    }
+
+    // Serialises like the browser's URL.origin, which Playwright compares as a string:
+    // lower-case, punycode host (IdnHost), default port dropped, no user info.
+    private static string ToBrowserOrigin(Uri uri)
+    {
+        var host = uri.HostNameType == UriHostNameType.Dns ? uri.IdnHost : uri.Host;
+        var port = uri.IsDefaultPort ? "" : $":{uri.Port}";
+        return $"{uri.Scheme}://{host.ToLowerInvariant()}{port}";
     }
 
     /// <summary>
@@ -327,6 +373,30 @@ public class BrowserContextBuilder
     }
 
     /// <summary>
+    /// Record an aria snapshot (<paramref name="aria"/>) and/or a screenshot (<paramref name="screen"/>)
+    /// before and after every action, stored in the trace as <c>aria/*.json</c> and
+    /// <c>screenshots/*.png</c>. Requires Playwright 1.63 or newer.
+    /// <para>
+    /// Enables tracing on its own with <see cref="WithTracing"/>'s defaults, or refines it when
+    /// called after it, like <see cref="WithLiveTracing"/>.
+    /// </para>
+    /// </summary>
+    public BrowserContextBuilder WithTracingSnapshots(bool aria = true, bool screen = true)
+    {
+        if (!_enableTracing)
+        {
+            _tracingScreenshots = true;
+            _tracingSnapshots = true;
+            _tracingSources = true;
+        }
+
+        _enableTracing = true;
+        _tracingAriaSnapshots = aria;
+        _tracingScreenSnapshots = screen;
+        return this;
+    }
+
+    /// <summary>
     /// Apply a Playwright device descriptor (e.g., from <c>playwright.Devices["iPhone 13"]</c>).
     /// The returned builder can still override individual properties.
     /// </summary>
@@ -354,7 +424,13 @@ public class BrowserContextBuilder
             Locale = _locale,
             TimezoneId = _timezone,
             Permissions = _permissions,
-            HttpCredentials = _httpCredentials,
+            HttpCredentials = _originHttpCredentials.Count == 0 ? _httpCredentials : null,
+            // Origin-specific entries first; the origin-less WithHttpCredentials entry is the catch-all.
+            HttpCredentialsList = _originHttpCredentials.Count == 0
+                ? null
+                : _httpCredentials is null
+                    ? _originHttpCredentials.ToList()
+                    : _originHttpCredentials.Append(_httpCredentials).ToList(),
             Geolocation = _geolocation,
             JavaScriptEnabled = _javaScriptEnabled,
             AcceptDownloads = _acceptDownloads,
@@ -392,7 +468,9 @@ public class BrowserContextBuilder
                 Screenshots = _tracingScreenshots,
                 Snapshots = _tracingSnapshots,
                 Sources = _tracingSources,
-                Live = _tracingLive
+                Live = _tracingLive,
+                AriaSnapshots = _tracingAriaSnapshots ? true : null,
+                ScreenSnapshots = _tracingScreenSnapshots ? true : null
             });
         }
 

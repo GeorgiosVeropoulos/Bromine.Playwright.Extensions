@@ -261,4 +261,65 @@ public class LocatorShouldCountTests : TestBase
 
         Assert.That(ex!.Message, Does.StartWith("the list should have loaded 6 items"));
     }
+
+    // ───────────────────────── HaveVisibleCountAsync (Playwright 1.63) ─────────────────────────
+
+    private async Task MixedVisibilityAsync() =>
+        await Page.SetContentAsync("<ul><li>a</li><li style='display:none'>b</li><li>c</li><li hidden>d</li></ul>");
+
+    [Test]
+    public async Task HaveVisibleCountAsync_ShouldIgnoreHiddenMatches()
+    {
+        await MixedVisibilityAsync();
+
+        await Items.Should().HaveCountAsync(4).HaveVisibleCountAsync(2);
+    }
+
+    [Test]
+    public async Task HaveVisibleCountAsync_ShouldThrow_WhenVisibleCountDiffers()
+    {
+        await MixedVisibilityAsync();
+
+        Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveVisibleCountAsync(4,
+            new LocatorAssertionsToHaveCountOptions { Timeout = 300 }));
+    }
+
+    [Test]
+    public async Task HaveVisibleCountAsync_ShouldPoll_UntilAnElementBecomesVisible()
+    {
+        await MixedVisibilityAsync();
+        await Page.EvaluateAsync("setTimeout(() => document.querySelector('[hidden]').hidden = false, 400)");
+
+        await Items.Should().HaveVisibleCountAsync(3);
+    }
+
+    [Test]
+    public async Task HaveVisibleCountAsync_Not_ShouldPass_WhenVisibleCountDiffers()
+    {
+        await MixedVisibilityAsync();
+
+        await Items.Should().Not.HaveVisibleCountAsync(4);
+    }
+
+    [Test]
+    public async Task HaveVisibleCountAsync_ShouldPass_ForZero_WhenAllMatchesAreHidden()
+    {
+        await Page.SetContentAsync("<ul><li hidden>a</li><li style='display:none'>b</li></ul>");
+
+        await Items.Should().HaveVisibleCountAsync(0);
+    }
+
+    [Test]
+    public void HaveVisibleCountAsync_ShouldReject_NegativeCount()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Items.Should().HaveVisibleCountAsync(-1));
+    }
+
+    [Test]
+    public async Task VisibleLocator_ShouldCompose_WithCountComparisons()
+    {
+        await MixedVisibilityAsync();
+
+        await Items.Visible.Should().HaveCountGreaterThanAsync(1).HaveCountLessThanAsync(3);
+    }
 }
