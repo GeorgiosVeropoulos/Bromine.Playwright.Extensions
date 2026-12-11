@@ -18,7 +18,7 @@ dotnet add package Bromine.Playwright.Extensions
 Or add to your `.csproj`:
 
 ```xml
-<PackageReference Include="Bromine.Playwright.Extensions" Version="1.5.0" />
+<PackageReference Include="Bromine.Playwright.Extensions" Version="1.6.0" />
 ```
 
 ---
@@ -445,6 +445,73 @@ None — 1.61 adds 35 members to the .NET surface and removes nothing.
 - `ScreencastStartOptions.OnFrame` / `ScreencastFrame.Timestamp` — event plumbing; pass `OnFrame`
   yourself through the options-taking `StartScreencastAsync` overload if you need it
 
+### 9. Playwright 1.62 APIs and count comparisons
+
+```csharp
+using Bromine.Playwright.Extensions.Assertions;
+using Bromine.Playwright.Extensions.Extensions;
+
+// Count comparisons (no native Playwright matcher; polled like web-first assertions)
+await page.Locator(".result").Should().HaveCountGreaterThanAsync(0);
+await page.Locator(".result").Should().HaveCountGreaterThanOrEqualToAsync(10);
+await page.Locator(".toast").Should().HaveCountLessThanAsync(3);
+await page.Locator(".toast").Should().HaveCountLessThanOrEqualToAsync(2);
+await page.Locator("tbody tr").Should().HaveCountBetweenAsync(1, 25);   // inclusive
+await page.Locator(".error").Should().Not.HaveCountGreaterThanAsync(0);
+
+// Arbitrary JavaScript predicate on the element (Locator.WaitForFunctionAsync, 1.62)
+await page.Locator("#feed").Should().SatisfyAsync("el => el.scrollTop > 0");
+await page.Locator("#panel").Should().SatisfyAsync("(el, w) => el.offsetWidth >= w", 320, null);
+await page.Locator("#spinner").Should().Not.SatisfyAsync("el => el.classList.contains('spinning')");
+
+// Whole-response duration from IAPIResponse.Timing (1.62)
+var response = await request.GetAsync("/api/search?q=x");
+await response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(500));
+
+// WebP screenshots (1.62)
+byte[] webp = await page.FullPageScreenshotAsync(ScreenshotType.Webp);
+await page.FullPageScreenshotAsync("./shots/home.webp");                 // format from extension
+string b64 = await page.ScreenshotToBase64Async(ScreenshotType.Webp);
+```
+
+The count assertions retry in **both** directions until the assertion timeout, because elements
+are added and removed asynchronously. Negative counts, and `max < min` for `HaveCountBetweenAsync`,
+throw `ArgumentOutOfRangeException` when the assertion is built.
+
+`SatisfyAsync` re-evaluates the predicate until it is truthy (negated: falsy). It times out after
+`options.Timeout`, or `PlaywrightDefaults.AssertionTimeout` when that isn't set. A predicate that
+throws, or a locator matching more than one element (strict mode), fails at once instead of
+retrying. The `arg` overload needs the `options` argument (pass `null`) so a `because` string can't
+bind to `arg` by accident. Predicates must be **synchronous**: Playwright's `WaitForFunctionAsync`
+counts a returned Promise as truthy, so `async el => false` would pass. `SatisfyAsync` rejects a
+Promise with an error instead. Plain expressions (`"document.readyState === 'complete'"`) work in
+both directions.
+
+`RespondWithinAsync` is checked once. The response has already finished, so the duration can't
+change. It measures from request start to the last body byte (`Timing.ResponseEnd`).
+
+#### Caveats found while testing 1.62
+
+Verified against Microsoft.Playwright 1.62.0 on Chromium, Firefox and WebKit:
+
+| API | Status |
+|---|---|
+| `ScreenshotType.Webp` | Works on all three engines. **A `.webp` path alone throws** `unsupported mime type "application/octet-stream"` in the .NET binding, although the release notes say the format is inferred from the extension. Set `Type` too; `FullPageScreenshotAsync(path)` does this for you. |
+| `ILocator.WaitForFunctionAsync` | Works on all three engines. Strict mode applies; a predicate that throws fails immediately. **A returned Promise counts as truthy**, so an `async` predicate always passes. |
+| `IAPIResponse.Timing` | Works. `DomainLookupStart`/`End` are `-1` for IP-literal hosts. Values are ms relative to `StartTime`. |
+| `BrowserContextStorageStateOptions.Credentials` | **Has no effect.** It isn't in the release notes, and with a WebAuthn credential installed, `true` produces exactly the same storage state as `false`, with no credentials in it. |
+| `Scroll = ScrollMode.None` on actions | Works. |
+
+#### Breaking changes in Playwright 1.62
+
+None in the .NET surface: 35 members added, nothing removed. Behavioural: the clipboard is isolated
+from the OS in headless mode, and Debian 11 is no longer supported.
+
+#### Intentionally not wrapped from 1.62
+
+- `Scroll` option on actions — a per-call option you pass to Playwright directly; nothing to assert
+- `BrowserContextStorageStateOptions.Credentials` — inert in 1.62 (see above); revisit when it works
+
 ---
 
 ## Static Analysis — Unawaited Assertion Detection
@@ -552,7 +619,7 @@ The `.nupkg` includes the library DLL, XML docs, and the bundled Roslyn analyzer
 dotnet nuget add source /path/to/nupkgs --name LocalBromine
 
 # Install
-dotnet add package Bromine.Playwright.Extensions --version 1.5.0
+dotnet add package Bromine.Playwright.Extensions --version 1.6.0
 ```
 
 ---
@@ -560,7 +627,7 @@ dotnet add package Bromine.Playwright.Extensions --version 1.5.0
 ## Requirements
 
 - .NET 8.0+
-- Microsoft.Playwright 1.61.0+
+- Microsoft.Playwright 1.62.0+
 
 ## Contributing
 

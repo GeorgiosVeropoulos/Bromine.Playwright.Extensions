@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Bromine.Playwright.Extensions.Configuration;
 using Bromine.Playwright.Extensions.Reason;
 using Microsoft.Playwright;
 
@@ -72,6 +73,25 @@ public class FluentBase<TSelf> : ICriticalNotifyCompletion where TSelf : FluentB
         }
     }
     
+    /// <summary>
+    /// Polls <paramref name="condition"/> until it holds or the assertion timeout elapses,
+    /// mirroring how Playwright's own web-first assertions retry.
+    /// </summary>
+    protected static async Task PollUntilAsync(Func<Task<bool>> condition, Func<string> failureMessage)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(PlaywrightDefaults.AssertionTimeout);
+        while (true)
+        {
+            if (await condition().ConfigureAwait(false))
+                return;
+
+            if (DateTime.UtcNow >= deadline)
+                throw new PlaywrightException(failureMessage());
+
+            await Task.Delay(PlaywrightDefaults.PollIntervalMs).ConfigureAwait(false);
+        }
+    }
+
     protected ILocatorAssertions Expect(ILocator locator) => Microsoft.Playwright.Assertions.Expect(locator);
     protected IPageAssertions Expect(IPage page) => Microsoft.Playwright.Assertions.Expect(page);
     protected IAPIResponseAssertions Expect(IAPIResponse response) => Microsoft.Playwright.Assertions.Expect(response);

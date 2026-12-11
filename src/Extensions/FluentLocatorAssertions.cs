@@ -425,7 +425,152 @@ public class FluentLocatorAssertions : FluentBase<FluentLocatorAssertions>
             new Because(because, becauseArgs));
         return this;
     }
-     
+
+    /// <summary>
+    /// Asserts that the locator resolves to more than <paramref name="expected"/> DOM nodes.
+    /// Playwright has no native matcher for this; the count is polled until it holds or
+    /// <see cref="Configuration.PlaywrightDefaults.AssertionTimeout"/> elapses, in both directions.
+    /// </summary>
+    public FluentLocatorAssertions HaveCountGreaterThanAsync(int expected, string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(expected, nameof(expected));
+        return HaveCountMatching(negate, c => c > expected, $"count greater than {expected}", because, becauseArgs);
+    }
+
+    /// <summary>
+    /// Asserts that the locator resolves to at least <paramref name="expected"/> DOM nodes.
+    /// Polled like <see cref="HaveCountGreaterThanAsync"/>.
+    /// </summary>
+    public FluentLocatorAssertions HaveCountGreaterThanOrEqualToAsync(int expected, string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(expected, nameof(expected));
+        return HaveCountMatching(negate, c => c >= expected, $"count greater than or equal to {expected}", because, becauseArgs);
+    }
+
+    /// <summary>
+    /// Asserts that the locator resolves to fewer than <paramref name="expected"/> DOM nodes.
+    /// Polled like <see cref="HaveCountGreaterThanAsync"/>.
+    /// </summary>
+    public FluentLocatorAssertions HaveCountLessThanAsync(int expected, string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(expected, nameof(expected));
+        return HaveCountMatching(negate, c => c < expected, $"count less than {expected}", because, becauseArgs);
+    }
+
+    /// <summary>
+    /// Asserts that the locator resolves to at most <paramref name="expected"/> DOM nodes.
+    /// Polled like <see cref="HaveCountGreaterThanAsync"/>.
+    /// </summary>
+    public FluentLocatorAssertions HaveCountLessThanOrEqualToAsync(int expected, string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(expected, nameof(expected));
+        return HaveCountMatching(negate, c => c <= expected, $"count less than or equal to {expected}", because, becauseArgs);
+    }
+
+    /// <summary>
+    /// Asserts that the locator resolves to between <paramref name="min"/> and <paramref name="max"/>
+    /// DOM nodes, both inclusive. Polled like <see cref="HaveCountGreaterThanAsync"/>.
+    /// </summary>
+    public FluentLocatorAssertions HaveCountBetweenAsync(int min, int max, string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(min, nameof(min));
+        if (max < min)
+            throw new ArgumentOutOfRangeException(nameof(max), max, $"max must be greater than or equal to min ({min}).");
+        return HaveCountMatching(negate, c => c >= min && c <= max, $"count between {min} and {max}", because, becauseArgs);
+    }
+
+    private FluentLocatorAssertions HaveCountMatching(bool negate, Func<int, bool> predicate, string description, string because, object[] becauseArgs)
+    {
+        var last = 0;
+        AddStep(() => PollUntilAsync(
+                async () =>
+                {
+                    last = await _locator.CountAsync().ConfigureAwait(false);
+                    return predicate(last) != negate;
+                },
+                () => $"Expected {_locator} {(negate ? "not to have" : "to have")} {description}, but found {last}."),
+            new Because(because, becauseArgs));
+        return this;
+    }
+
+    // Reads and clears Not before argument validation, so a call that throws can't leave the next assertion negated.
+    private bool TakeNegate()
+    {
+        var negate = NegateNext;
+        NegateNext = false;
+        return negate;
+    }
+
+    private static void RequireNonNegative(int value, string name)
+    {
+        if (value < 0)
+            throw new ArgumentOutOfRangeException(name, value, "A locator count cannot be negative.");
+    }
+
+    /// <summary>
+    /// Asserts that the single element the locator resolves to satisfies a JavaScript predicate,
+    /// e.g. <c>"el => el.scrollTop > 0"</c>. The predicate receives the element and is re-evaluated
+    /// until it returns a truthy value (or, negated, a falsy one). Wraps
+    /// <see cref="ILocator.WaitForFunctionAsync"/>; requires Playwright 1.62 or newer.
+    /// <para>
+    /// Times out after <paramref name="options"/>' <c>Timeout</c>, else
+    /// <see cref="Configuration.PlaywrightDefaults.AssertionTimeout"/>. A predicate that throws, or a
+    /// locator matching more than one element, fails immediately rather than retrying.
+    /// </para>
+    /// <para>
+    /// The predicate must be synchronous. Playwright counts a returned Promise as truthy, so an
+    /// <c>async</c> predicate would always pass; this assertion rejects one with an error instead.
+    /// </para>
+    /// </summary>
+    public FluentLocatorAssertions SatisfyAsync(string predicate, LocatorWaitForFunctionOptions? options = null,
+        string because = "", params object[] becauseArgs)
+        => SatisfyCore(predicate, null, options, because, becauseArgs);
+
+    /// <summary>
+    /// Like <see cref="SatisfyAsync(string, LocatorWaitForFunctionOptions?, string, object[])"/>, passing
+    /// <paramref name="arg"/> as the predicate's second parameter, e.g.
+    /// <c>SatisfyAsync("(el, w) => el.offsetWidth >= w", 200, null)</c>.
+    /// <paramref name="options"/> is required here so a <c>because</c> string can't bind to <paramref name="arg"/>.
+    /// Passing <c>null</c> for both <paramref name="arg"/> and <paramref name="options"/> plus a <c>because</c> is
+    /// ambiguous (CS0121); use the overload without <paramref name="arg"/> instead.
+    /// </summary>
+    public FluentLocatorAssertions SatisfyAsync(string predicate, object? arg, LocatorWaitForFunctionOptions? options,
+        string because = "", params object[] becauseArgs)
+        => SatisfyCore(predicate, arg, options, because, becauseArgs);
+
+    private FluentLocatorAssertions SatisfyCore(string predicate, object? arg, LocatorWaitForFunctionOptions? options,
+        string because, object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        ArgumentException.ThrowIfNullOrWhiteSpace(predicate);
+        var timeout = options?.Timeout ?? Configuration.PlaywrightDefaults.AssertionTimeout;
+        // One wrapper for both directions: tolerates plain expressions and trailing // comments, and
+        // rejects Promises, which WaitForFunctionAsync would otherwise count as truthy and pass.
+        var expression =
+            $"(el, arg) => {{ const f = ({predicate}\n); const r = typeof f === 'function' ? f(el, arg) : f; " +
+            "if (r && typeof r.then === 'function') throw new Error('SatisfyAsync predicates must be synchronous: a returned Promise would always count as truthy.'); " +
+            $"return {(negate ? "!r" : "r")}; }}";
+        AddStep(async () =>
+        {
+            try
+            {
+                await _locator.WaitForFunctionAsync(expression, arg,
+                    new LocatorWaitForFunctionOptions { Timeout = timeout }).ConfigureAwait(false);
+            }
+            catch (System.TimeoutException e)
+            {
+                throw new PlaywrightException(
+                    $"Expected {_locator} {(negate ? "not to satisfy" : "to satisfy")} `{predicate}`, but it still {(negate ? "did" : "did not")} after {timeout}ms.", e);
+            }
+        }, new Because(because, becauseArgs));
+        return this;
+    }
+
      /// <summary>
      /// Asserts that the locator points to an element with the given computed CSS style.
      /// See <see cref="ILocatorAssertions.ToHaveCSSAsync(string, string, LocatorAssertionsToHaveCSSOptions?)"/>.
