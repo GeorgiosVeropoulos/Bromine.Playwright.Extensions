@@ -592,7 +592,12 @@ Once a tag is pushed the publish runs, and a NuGet version can never be reused �
 
 ### Setup
 
-Add `NUGET_API_KEY` as a repository secret (Settings → Secrets → Actions). Get your key from [nuget.org/account/apikeys](https://www.nuget.org/account/apikeys).
+Publishing uses [NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing), so no API key is stored:
+
+1. On [nuget.org/account/trustedpublishing](https://www.nuget.org/account/trustedpublishing), add a GitHub Actions policy for this repository with workflow file `publish.yml`.
+2. Add the nuget.org profile name (not email) as the `NUGET_USER` repository secret (Settings → Secrets → Actions).
+
+The workflow's `NuGet/login` step exchanges the run's OIDC token for a key valid about an hour.
 
 ---
 
