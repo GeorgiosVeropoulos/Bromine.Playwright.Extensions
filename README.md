@@ -599,6 +599,9 @@ Publishing uses [NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nug
 
 The workflow's `NuGet/login` step exchanges the run's OIDC token for a key valid about an hour.
 
+Fallback: if that login fails, the push uses the `NUGET_API_KEY` repository secret when it is set,
+with a warning in the run. nuget.org limits API keys to 30 days, so treat the secret as temporary.
+
 ---
 
 ## Building & Packing Locally
