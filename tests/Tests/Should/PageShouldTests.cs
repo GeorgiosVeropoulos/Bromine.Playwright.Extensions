@@ -29,7 +29,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void HaveTitleAsync_ShouldThrow_WhenTitleDoesNotMatch()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveTitleAsync("Wrong Title");
         });
@@ -46,7 +46,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Not_HaveTitleAsync_ShouldThrow_WhenTitleMatches()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveTitleAsync("Bromine Test Page");
         });
@@ -71,7 +71,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void HaveURLAsync_ShouldThrow_WhenURLDoesNotMatch()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveURLAsync($"{TestServerFixture.BaseUrl}/nonexistent.html");
         });
@@ -88,7 +88,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Not_HaveURLAsync_ShouldThrow_WhenURLMatches()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveURLAsync($"{TestServerFixture.BaseUrl}/");
         });
@@ -117,7 +117,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Chaining_ShouldThrow_WhenSecondAssertionFails()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should()
                 .HaveTitleAsync("Bromine Test Page")
@@ -128,7 +128,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Chaining_ShouldThrow_WhenFirstAssertionFails()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should()
                 .HaveTitleAsync("Wrong Title")
@@ -141,7 +141,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Because_ShouldIncludeMessageOnFailure_Title()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveTitleAsync("Wrong Title", because: "we navigated to the home page");
         });
@@ -152,7 +152,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Because_ShouldIncludeMessageOnFailure_URL()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveURLAsync($"{TestServerFixture.BaseUrl}/wrong.html", because: "we should be on the home page");
         });
@@ -163,7 +163,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Because_WithFormat_ShouldIncludeFormattedMessage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveTitleAsync("Wrong", because: "expected title on {0} page", becauseArgs: ["home"]);
         });
@@ -208,7 +208,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void HaveTitleAsync_Regex_ShouldThrow_WhenTitleDoesNotMatchPattern()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveTitleAsync(new Regex("^Wrong.*"));
         });
@@ -223,7 +223,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Not_HaveTitleAsync_Regex_ShouldThrow_WhenTitleMatchesPattern()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveTitleAsync(new Regex("Bromine.*Page"));
         });
@@ -248,7 +248,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void HaveURLAsync_Regex_ShouldThrow_WhenURLDoesNotMatchPattern()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveURLAsync(new Regex(".*/nonexistent\\.html$"));
         });
@@ -263,7 +263,7 @@ public class PageShouldTests : TestBase
     [Test]
     public void Not_HaveURLAsync_Regex_ShouldThrow_WhenURLMatchesPattern()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveURLAsync(new Regex("127\\.0\\.0\\.1"));
         });

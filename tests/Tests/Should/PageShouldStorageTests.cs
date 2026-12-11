@@ -44,7 +44,7 @@ public class PageShouldStorageTests : TestBase
     [Test]
     public void HaveLocalStorageItemAsync_ShouldThrow_WhenItemIsMissing()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveLocalStorageItemAsync("missing-key");
         });
@@ -58,7 +58,7 @@ public class PageShouldStorageTests : TestBase
     {
         await Page.LocalStorage.SetItemAsync("other-key", "other-value");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveLocalStorageItemAsync("missing-key");
         });
@@ -71,7 +71,7 @@ public class PageShouldStorageTests : TestBase
     {
         await Page.LocalStorage.SetItemAsync("user-id", "42");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveLocalStorageItemAsync("user-id", "43");
         });
@@ -82,7 +82,7 @@ public class PageShouldStorageTests : TestBase
     [Test]
     public void HaveLocalStorageItemAsync_ShouldIncludeBecauseInTheFailure()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveLocalStorageItemAsync("missing-key", because: "login should persist the session");
         });
@@ -109,7 +109,7 @@ public class PageShouldStorageTests : TestBase
     {
         await Page.LocalStorage.SetItemAsync("user-id", "42");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveLocalStorageItemAsync("user-id");
         });
@@ -138,7 +138,7 @@ public class PageShouldStorageTests : TestBase
     [Test]
     public void HaveSessionStorageItemAsync_ShouldThrow_WhenItemIsMissing()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveSessionStorageItemAsync("missing-key");
         });

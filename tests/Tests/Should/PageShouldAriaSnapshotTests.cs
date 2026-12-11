@@ -37,7 +37,7 @@ public class PageShouldAriaSnapshotTests : TestBase
     [Test]
     public void MatchAriaSnapshotAsync_ShouldThrow_WhenSnapshotDoesNotMatch()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().MatchAriaSnapshotAsync(WrongSnapshot);
         });
@@ -54,7 +54,7 @@ public class PageShouldAriaSnapshotTests : TestBase
     {
         var snapshot = await Page.GetAriaSnapshotAsync();
 
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.MatchAriaSnapshotAsync(snapshot);
         });
@@ -63,7 +63,7 @@ public class PageShouldAriaSnapshotTests : TestBase
     [Test]
     public void Because_ShouldIncludeMessageOnFailure()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().MatchAriaSnapshotAsync(
                 WrongSnapshot,

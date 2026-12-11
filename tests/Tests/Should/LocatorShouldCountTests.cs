@@ -37,7 +37,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountGreaterThanAsync_ShouldThrow_WhenCountIsEqual()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveCountGreaterThanAsync(3));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveCountGreaterThanAsync(3));
 
         Assert.That(ex!.Message, Does.Contain("to have count greater than 3, but found 3"));
     }
@@ -59,7 +59,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountGreaterThanAsync_Not_ShouldThrow_WhenCountIsAbove()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().Not.HaveCountGreaterThanAsync(1));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().Not.HaveCountGreaterThanAsync(1));
 
         Assert.That(ex!.Message, Does.Contain("not to have count greater than 1, but found 3"));
     }
@@ -81,7 +81,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountGreaterThanAsync_ShouldThrow_WhenNothingMatches()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Page.Locator(".missing").Should().HaveCountGreaterThanAsync(0));
 
         Assert.That(ex!.Message, Does.Contain("but found 0"));
@@ -98,7 +98,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountGreaterThanOrEqualToAsync_ShouldThrow_WhenCountIsBelow()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveCountGreaterThanOrEqualToAsync(4));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveCountGreaterThanOrEqualToAsync(4));
 
         Assert.That(ex!.Message, Does.Contain("to have count greater than or equal to 4, but found 3"));
     }
@@ -120,7 +120,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountLessThanAsync_ShouldThrow_WhenCountIsEqual()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveCountLessThanAsync(3));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveCountLessThanAsync(3));
 
         Assert.That(ex!.Message, Does.Contain("to have count less than 3, but found 3"));
     }
@@ -156,7 +156,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountLessThanOrEqualToAsync_ShouldThrow_WhenCountIsAbove()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveCountLessThanOrEqualToAsync(2));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveCountLessThanOrEqualToAsync(2));
 
         Assert.That(ex!.Message, Does.Contain("to have count less than or equal to 2, but found 3"));
     }
@@ -181,7 +181,7 @@ public class LocatorShouldCountTests : TestBase
     [TestCase(0, 2)]
     public void HaveCountBetweenAsync_ShouldThrow_WhenCountIsOutsideRange(int min, int max)
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveCountBetweenAsync(min, max));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveCountBetweenAsync(min, max));
 
         Assert.That(ex!.Message, Does.Contain($"to have count between {min} and {max}, but found 3"));
     }
@@ -203,7 +203,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void HaveCountBetweenAsync_Not_ShouldThrow_WhenCountIsInsideRange()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().Not.HaveCountBetweenAsync(2, 4));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().Not.HaveCountBetweenAsync(2, 4));
 
         Assert.That(ex!.Message, Does.Contain("not to have count between 2 and 4, but found 3"));
     }
@@ -256,7 +256,7 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void CountAssertions_ShouldIncludeBecause_InFailure()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Items.Should().HaveCountGreaterThanAsync(5, "the list should have loaded {0} items", 6));
 
         Assert.That(ex!.Message, Does.StartWith("the list should have loaded 6 items"));
@@ -280,7 +280,7 @@ public class LocatorShouldCountTests : TestBase
     {
         await MixedVisibilityAsync();
 
-        Assert.ThrowsAsync<PlaywrightException>(async () => await Items.Should().HaveVisibleCountAsync(4,
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Items.Should().HaveVisibleCountAsync(4,
             new LocatorAssertionsToHaveCountOptions { Timeout = 300 }));
     }
 

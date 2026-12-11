@@ -41,7 +41,7 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
             if (negate ? matches : !matches)
             {
                 var expectation = negate ? "not to have" : "to have";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation} status {expectedStatus}, but got {_response.Status}. URL: {_response.Url}");
             }
             return Task.CompletedTask;
@@ -61,7 +61,7 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
             if (negate ? exists : !exists)
             {
                 var expectation = negate ? "not to have" : "to have";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation} header '{headerName}'. URL: {_response.Url}");
             }
             return Task.CompletedTask;
@@ -86,15 +86,15 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
             {
                 if (negate)
                 {
-                    throw new PlaywrightException(
+                    throw new PlaywrightAssertionException(
                         $"Expected header '{headerName}' not to have value '{expectedValue}', but it did. URL: {_response.Url}");
                 }
                 if (!exists)
                 {
-                    throw new PlaywrightException(
+                    throw new PlaywrightAssertionException(
                         $"Expected response to have header '{headerName}', but it was not found. URL: {_response.Url}");
                 }
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected header '{headerName}' to have value '{expectedValue}', but got '{headers[key]}'. URL: {_response.Url}");
             }
             return Task.CompletedTask;
@@ -115,7 +115,7 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
             if (negate ? contains : !contains)
             {
                 var expectation = negate ? "not to contain" : "to contain";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response body {expectation} '{expected}', but it did{(negate ? "" : " not")}. URL: {_response.Url}");
             }
         }, new Because(because, becauseArgs));
@@ -145,7 +145,7 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
             if (negate ? within : !within)
             {
                 var expectation = negate ? "to take longer than" : "to complete within";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation} {maxDuration.TotalMilliseconds}ms, but it took {elapsedMs:0.#}ms. URL: {_response.Url}");
             }
             return Task.CompletedTask;

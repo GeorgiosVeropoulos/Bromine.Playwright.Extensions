@@ -43,10 +43,12 @@ public static class LocatorExtensions
 
     /// <summary>
     /// Rewrite this locator to follow Playwright's recommended practices — test ids and aria
-    /// roles ahead of CSS — and return the selector it resolves to.
+    /// roles ahead of CSS — and return it as Playwright's C# locator code, e.g.
+    /// <c>GetByTestId("save")</c> or <c>GetByRole(AriaRole.Textbox, new() { Name = "Name" })</c>.
     /// <para>
     /// Handy for logging or for migrating a brittle CSS selector: point it at an element, print
-    /// what comes back, and paste that into the test. Requires Playwright 1.59 or newer.
+    /// what comes back, and paste that into the test. If the locator was given a description with
+    /// <c>Describe()</c>, that description is returned instead.
     /// </para>
     /// </summary>
     public static async Task<string> NormalizedSelectorAsync(this ILocator locator)

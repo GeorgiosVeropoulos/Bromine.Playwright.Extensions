@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Bromine.Playwright.Extensions.Configuration;
-using Bromine.Playwright.Extensions.Reason;
 using Microsoft.Playwright;
 
 namespace Bromine.Playwright.Extensions.Extensions;
@@ -68,7 +67,11 @@ public class FluentBase<TSelf> : ICriticalNotifyCompletion where TSelf : FluentB
                     formattedBecause = because.Message;
                 }
 
-                throw new PlaywrightException($"{formattedBecause}\n{e.Message}", e);
+                // Keep Playwright's exception type: an assertion failure stays PlaywrightAssertionException.
+                var message = $"{formattedBecause}\n{e.Message}";
+                throw e is PlaywrightAssertionException
+                    ? new PlaywrightAssertionException(message, e)
+                    : new PlaywrightException(message, e);
             }
         }
     }
@@ -86,7 +89,7 @@ public class FluentBase<TSelf> : ICriticalNotifyCompletion where TSelf : FluentB
                 return;
 
             if (DateTime.UtcNow >= deadline)
-                throw new PlaywrightException(failureMessage());
+                throw new PlaywrightAssertionException(failureMessage());
 
             await Task.Delay(PlaywrightDefaults.PollIntervalMs).ConfigureAwait(false);
         }

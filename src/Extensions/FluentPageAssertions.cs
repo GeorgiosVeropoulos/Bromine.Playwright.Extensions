@@ -189,7 +189,7 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
         {
             var found = await readEntries().ConfigureAwait(false);
             if (found.Count > 0)
-                throw new PlaywrightException(unexpectedEntriesMessage(found));
+                throw new PlaywrightAssertionException(unexpectedEntriesMessage(found));
             return;
         }
 
@@ -263,8 +263,8 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
                         lastError = null;
                     }
                     // A navigation mid-read destroys the context; retry. "WebMCP ..." errors (not enabled,
-                    // unsupported engine) can't recover, so they still fail at once.
-                    catch (PlaywrightException e) when (!e.Message.Contains("WebMCP", StringComparison.Ordinal))
+                    // unsupported engine) and a closed page can't recover, so they still fail at once.
+                    catch (PlaywrightException e) when (!e.Message.Contains("WebMCP", StringComparison.Ordinal) && !_page.IsClosed)
                     {
                         lastError = e.Message.Split('\n')[0];
                         return false;

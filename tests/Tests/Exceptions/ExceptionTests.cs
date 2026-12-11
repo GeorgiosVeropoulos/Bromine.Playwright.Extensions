@@ -15,7 +15,7 @@ public class ExceptionTests : TestBase
         var invalidLocator = Page.Locator("[data-tes='null']");
 
         var message = Assert
-            .ThrowsAsync<PlaywrightException>(async () => await invalidLocator.Should().BeVisibleAsync())?.Message;
+            .ThrowsAsync<PlaywrightAssertionException>(async () => await invalidLocator.Should().BeVisibleAsync())?.Message;
         
         Assert.That(message, Does.Contain("Locator expected to be visible"));
     }

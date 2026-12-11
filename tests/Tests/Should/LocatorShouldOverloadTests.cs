@@ -35,7 +35,7 @@ public class LocatorShouldOverloadTests : TestBase
     [Test]
     public void HaveClassAsync_EnumerableString_ShouldThrow_WhenClassesDoNotMatch()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
             await ClassItems.Should().HaveClassAsync(
                 new[] { "chip chip-a", "chip chip-b", "chip chip-WRONG" },
                 because: "each chip must keep its modifier class"));
@@ -139,7 +139,7 @@ public class LocatorShouldOverloadTests : TestBase
     [Test]
     public void MatchAriaSnapshotAsync_ShouldThrow_WhenLocatorSnapshotDoesNotMatch()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
             await Page.Locator("[data-testid='navigation']").Should()
                 .MatchAriaSnapshotAsync(
                     """

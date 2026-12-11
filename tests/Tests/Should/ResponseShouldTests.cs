@@ -34,7 +34,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/api/not-found");
 
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should().BeOKAsync();
         });
@@ -71,7 +71,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/about.html");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should().HaveStatusAsync(500);
         });
@@ -118,7 +118,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/about.html");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should().HaveHttpVersionAsync("HTTP/9.9");
         });
@@ -141,7 +141,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/api/not-found");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should().BeOKAsync(because: "the about page should always resolve");
         });
@@ -154,7 +154,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/about.html");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should().HaveStatusAsync(
                 500,
@@ -184,7 +184,7 @@ public class ResponseShouldTests : TestBase
     {
         var response = await GotoAsync("/about.html");
 
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await response.Should()
                 .BeOKAsync()

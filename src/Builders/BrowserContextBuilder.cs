@@ -253,6 +253,11 @@ public class BrowserContextBuilder
 
     /// <summary>
     /// Configure proxy settings.
+    /// <para>
+    /// From Playwright 1.65, <c>username</c>/<c>password</c> answer only the proxy's own
+    /// authentication challenge and are no longer sent to websites; use
+    /// <see cref="WithHttpCredentials"/> or <see cref="WithHttpCredentialsFor"/> for site logins.
+    /// </para>
     /// </summary>
     public BrowserContextBuilder WithProxy(string server, string? bypass = null, string? username = null, string? password = null)
     {

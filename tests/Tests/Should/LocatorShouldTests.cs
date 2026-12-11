@@ -203,7 +203,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='paragraph']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().ContainTextAsync("Goodbye", because:"it should contain the word 'Goodbye'"));
 
         Assert.That(ex!.Message, Does.Contain("expected to contain text"));
@@ -448,7 +448,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='hidden-element']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().BeVisibleAsync());
 
         Assert.That(ex!.Message, Does.Contain("visible"));
@@ -459,7 +459,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='visible-element']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().BeHiddenAsync());
 
         Assert.That(ex!.Message, Does.Contain("hidden"));
@@ -470,7 +470,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='disabled-input']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().BeEnabledAsync());
 
         Assert.That(ex!.Message, Does.Contain("enabled"));
@@ -481,7 +481,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='paragraph']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().HaveTextAsync("Wrong text"));
 
         Assert.That(ex!.Message, Does.Contain("expected"));
@@ -492,7 +492,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='enabled-input']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().HaveValueAsync("wrong value"));
 
         Assert.That(ex!.Message, Does.Contain("expected"));
@@ -505,7 +505,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='hidden-element']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should()
                 .BeVisibleAsync(because: "the element should be shown after login"));
 
@@ -517,7 +517,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='hidden-element']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should()
                 .BeVisibleAsync(because: "element '{0}' should be visible on page '{1}'",
                     becauseArgs: ["hidden-element", "index"]));
@@ -530,7 +530,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='disabled-input']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should()
                 .BeVisibleAsync(because: "it should be visible")
                 .BeEnabledAsync(because: "it should be enabled for interaction"));
@@ -544,7 +544,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='hidden-element']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should()
                 .BeHiddenAsync()        // passes
                 .BeVisibleAsync()       // fails — should stop here
@@ -558,7 +558,7 @@ public class LocatorShouldTests : TestBase
     {
         var locator = Page.Locator("[data-testid='does-not-exist']");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().BeVisibleAsync());
 
         Assert.That(ex!.Message, Does.Contain("Locator expected to be visible"));

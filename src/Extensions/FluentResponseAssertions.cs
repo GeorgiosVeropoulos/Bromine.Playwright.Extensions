@@ -37,7 +37,7 @@ public class FluentResponseAssertions : FluentBase<FluentResponseAssertions>
             if (negate ? matches : !matches)
             {
                 var expectation = negate ? "not to be served over" : "to be served over";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation} '{expectedVersion}', but got '{actual}'. URL: {_response.Url}");
             }
         }, new Because(because, becauseArgs));
@@ -56,7 +56,7 @@ public class FluentResponseAssertions : FluentBase<FluentResponseAssertions>
             if (negate ? matches : !matches)
             {
                 var expectation = negate ? "not to have" : "to have";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation} status {expectedStatus}, but got {_response.Status}. URL: {_response.Url}");
             }
             return Task.CompletedTask;
@@ -76,7 +76,7 @@ public class FluentResponseAssertions : FluentBase<FluentResponseAssertions>
             if (negate ? ok : !ok)
             {
                 var expectation = negate ? "not to be OK" : "to be OK";
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected response {expectation}, but status was {_response.Status} ({_response.StatusText}). URL: {_response.Url}");
             }
             return Task.CompletedTask;
