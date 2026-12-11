@@ -216,6 +216,43 @@ public class ScreencastTests : TestBase
     }
 
     [Test]
+    public async Task ShowScreencastActionsAsync_WithStyle_ShouldAnnotateARunningScreencast()
+    {
+        var path = Path.Combine(_workDir, "styled.webm");
+
+        try
+        {
+            await Page.StartScreencastAsync(path);
+        }
+        catch (PlaywrightException ex) when (IsUnsupported(ex))
+        {
+            Assert.Ignore($"Screencast is not supported on this engine: {ex.Message}");
+            return;
+        }
+
+        await Page.ShowScreencastActionsAsync(new ScreencastActionStyle
+        {
+            Title = "font-size: 32px; background: #333; color: white",
+            Highlight = "outline: 2px solid red",
+            Point = "width: 12px; height: 12px; border-radius: 50%; background: red"
+        }, position: AnnotatePosition.TopLeft, durationMs: 300);
+
+        await Page.Locator("[data-testid=counter-btn]").ClickAsync();
+
+        await Page.HideScreencastActionsAsync();
+        await Page.StopScreencastAsync();
+
+        Assert.That(File.Exists(path), Is.True);
+        Assert.That(new FileInfo(path).Length, Is.GreaterThan(0));
+    }
+
+    [Test]
+    public void ShowScreencastActionsAsync_WithNullStyle_ShouldThrow()
+    {
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await Page.ShowScreencastActionsAsync((ScreencastActionStyle)null!));
+    }
+
+    [Test]
     public async Task ShowScreencastActionsAsync_ShouldAcceptACursor()
     {
         var path = Path.Combine(_workDir, "cursor.webm");

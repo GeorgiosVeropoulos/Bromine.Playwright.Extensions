@@ -18,7 +18,7 @@ dotnet add package Bromine.Playwright.Extensions
 Or add to your `.csproj`:
 
 ```xml
-<PackageReference Include="Bromine.Playwright.Extensions" Version="1.7.0" />
+<PackageReference Include="Bromine.Playwright.Extensions" Version="1.8.0" />
 ```
 
 ---
@@ -583,6 +583,95 @@ None in the .NET surface: 12 members added, nothing removed. Ubuntu 20.04 is no 
   directly
 - `IBrowserContext.DialogClosed` — `WaitForDialogClosedAsync` covers the per-page case
 
+### 11. Playwright 1.64 APIs
+
+```csharp
+using Bromine.Playwright.Extensions.Assertions;
+using Bromine.Playwright.Extensions.Builders;
+using Bromine.Playwright.Extensions.Extensions;
+
+// WebMCP (experimental): enable it at launch, then assert on the tools a page registers
+await using var result = await PlaywrightBrowserBuilder.Create().WithChromium().WithWebMcp().BuildAsync();
+var page = await result.Browser.NewPageAsync();
+await page.GotoAsync("https://shop.example.com");
+await page.Should().HaveWebMcpToolAsync("add-to-cart");
+await page.Should().Not.HaveWebMcpToolAsync("admin-refund");
+
+// Video frame rate (RecordVideoFps)
+var context = await BrowserContextBuilder.For(browser)
+    .WithVideoRecording("./videos")
+    .WithVideoFps(50)
+    .BuildAsync();
+
+// Cookie helpers on an API request context (IAPIRequestContext cookie API)
+await request.SetCookieAsync("session", token, "https://api.example.com");
+var session = await request.GetCookieByNameAsync("session");
+await request.ClearCookieAsync("session");
+
+// Screencast action decorations styled with CSS (ScreencastActionStyle)
+await page.ShowScreencastActionsAsync(new ScreencastActionStyle
+{
+    Title = "font-size: 32px; background: #333; color: white",
+    Highlight = "outline: 2px solid red",
+    Point = "width: 12px; height: 12px; border-radius: 50%; background: red"
+});
+```
+
+`WithWebMcp()` adds `--enable-features=WebMCP` on Chromium (merged into the last
+`--enable-features` from `WithArgs`, since Chromium honours only the last one) and the
+`dom.modelcontext.*` preferences on Firefox. WebKit has no WebMCP, so `BuildAsync` throws
+`NotSupportedException`. Pages register tools on `document.modelContext` in Chromium and on
+`navigator.modelContext` in Firefox.
+
+`HaveWebMcpToolAsync` retries in **both** directions until the assertion timeout, because pages
+register tools at any time and navigation clears them; a read interrupted by navigation is retried.
+If WebMCP isn't enabled, it fails at once with Playwright's message, which names the switch to turn
+on. A failure lists the tools that were registered.
+
+`WithVideoFps` needs `WithVideoRecording`; `BuildAsync` throws if no video directory is set.
+Firefox and WebKit capture at most 25 fps.
+
+The API cookie helpers mirror the page ones. `SetCookieAsync` takes a required URL, because a
+request context has no current page to take the domain from. Without `secure` the cookie is
+host-only and secure exactly when the URL is https (Playwright derives it from the scheme); passing
+`secure` sets it explicitly but makes it a domain cookie, also sent to subdomains. Removing every cookie is the native
+`request.ClearCookiesAsync()`, so the helper for one cookie is named `ClearCookieAsync`. A browser
+context's own `context.APIRequest` shares its cookie jar with the pages; a standalone
+`playwright.APIRequest.NewContextAsync()` keeps its own.
+
+In the style overload the action title is always shown and `Title` only adds CSS to it;
+`Highlight` and `Point` are drawn only when set.
+
+`ShowScreencastActionsAsync(position, durationMs, fontSize)` keeps working: `fontSize` is now sent
+as `Style.Title = "font-size: Npx"`, the documented replacement for the deprecated `FontSize`.
+
+#### Caveats found while testing 1.64
+
+Verified against Microsoft.Playwright 1.64.1 on Chromium, Firefox and WebKit:
+
+| API | Status |
+|---|---|
+| `IPage.Webmcp` | **Off by default on every engine.** Chromium needs `--enable-features=WebMCP`, Firefox needs `dom.modelcontext.enabled` and `dom.modelcontext.testing.enabled`, and WebKit doesn't support it. Once enabled, `ToolsAsync`/`CallToolAsync` work on Chromium and Firefox. |
+| `RecordVideoFps` / `ScreencastStartOptions.Fps` | Work on all three engines. |
+| `ScreencastShowActionsOptions.Style` | Works on all three engines. The deprecated `FontSize` still works in 1.64. |
+| `IAPIRequestContext` cookie methods | Work on all three engines; a context-bound request context shares the browser context's cookies. A cookie added with `Url` always gets `Secure` from the URL's scheme, whatever `Secure` says. |
+
+#### Breaking changes in Playwright 1.64
+
+- **`IPage.ContentAsync()` / `IFrame.ContentAsync()` were replaced by `ContentAsync(options = null)`.**
+  Source-compatible, but binary-breaking: an assembly compiled against Playwright ≤ 1.63 that calls
+  `ContentAsync()` throws `MissingMethodException` on 1.64. This library doesn't call it. Rebuild
+  your own test projects after upgrading.
+- Elements inside hidden iframes now count as hidden for actions, `IsVisibleAsync` and
+  `ToBeVisibleAsync`.
+
+#### Intentionally not wrapped from 1.64
+
+- `ILocator.Within`, `IPage.GetByRef` — single calls already
+- `PageContentOptions.IncludeShadow` — pass it to `ContentAsync` directly
+- `IWebMCP.CallToolAsync` — calling a tool is an action with a typed result; call it directly
+- `CredentialsCreateOptions.SignCount` / `VirtualCredential.SignCount` — WebAuthn setup, not assertions
+
 ---
 
 ## Static Analysis — Unawaited Assertion Detection
@@ -698,7 +787,7 @@ The `.nupkg` includes the library DLL, XML docs, and the bundled Roslyn analyzer
 dotnet nuget add source /path/to/nupkgs --name LocalBromine
 
 # Install
-dotnet add package Bromine.Playwright.Extensions --version 1.7.0
+dotnet add package Bromine.Playwright.Extensions --version 1.8.0
 ```
 
 ---
@@ -706,7 +795,7 @@ dotnet add package Bromine.Playwright.Extensions --version 1.7.0
 ## Requirements
 
 - .NET 8.0+
-- Microsoft.Playwright 1.63.0+
+- Microsoft.Playwright 1.64.1+
 
 ## Contributing
 

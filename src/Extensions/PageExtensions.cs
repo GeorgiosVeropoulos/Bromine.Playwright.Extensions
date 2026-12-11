@@ -556,11 +556,38 @@ public static class PageExtensions
     {
         // Playwright 1.59 returns a no-op disposable here, so scoping it with `await using`
         // would silently do nothing — HideScreencastActionsAsync is the real off switch.
+        // FontSize is deprecated since Playwright 1.64; Style.Title is its documented replacement.
         _ = await page.Screencast.ShowActionsAsync(new ScreencastShowActionsOptions
         {
             Position = position,
             Duration = durationMs,
-            FontSize = fontSize
+            Style = fontSize is null ? null : new ScreencastActionStyle { Title = $"font-size: {fontSize.Value}px" }
+        });
+    }
+
+    /// <summary>
+    /// Annotate the running screencast with custom CSS for the action decorations: the title text,
+    /// the box over the target element, and the marker at the action point. Each is a CSS
+    /// declaration list such as <c>"font-size: 32px; background: #333"</c>. The title is always
+    /// shown (its style only adds CSS); the highlight box and point marker are shown only when
+    /// their style is set. Requires Playwright 1.64 or newer.
+    /// <para>
+    /// Turn the annotations back off with <see cref="HideScreencastActionsAsync"/>.
+    /// </para>
+    /// </summary>
+    public static async Task ShowScreencastActionsAsync(
+        this IPage page,
+        ScreencastActionStyle style,
+        AnnotatePosition? position = null,
+        float? durationMs = null)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+
+        _ = await page.Screencast.ShowActionsAsync(new ScreencastShowActionsOptions
+        {
+            Position = position,
+            Duration = durationMs,
+            Style = style
         });
     }
 

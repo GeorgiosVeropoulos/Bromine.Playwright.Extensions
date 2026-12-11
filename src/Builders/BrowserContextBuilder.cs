@@ -52,6 +52,7 @@ public class BrowserContextBuilder
     // Video recording
     private string? _videoDir;
     private RecordVideoSize? _videoSize;
+    private int? _videoFps;
 
     // Tracing
     private bool _enableTracing;
@@ -336,6 +337,20 @@ public class BrowserContextBuilder
     }
 
     /// <summary>
+    /// Set the frame rate of videos recorded with <see cref="WithVideoRecording"/> (Playwright's
+    /// default is 25). Higher rates make animations smoother at the cost of CPU and file size;
+    /// Firefox and WebKit capture at most 25 fps. Requires Playwright 1.64 or newer.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="fps"/> is not positive.</exception>
+    public BrowserContextBuilder WithVideoFps(int fps)
+    {
+        if (fps <= 0)
+            throw new ArgumentOutOfRangeException(nameof(fps), fps, "Frame rate must be positive.");
+        _videoFps = fps;
+        return this;
+    }
+
+    /// <summary>
     /// Enable tracing for this context. Call <c>context.Tracing.StopAsync()</c> to save the trace.
     /// </summary>
     public BrowserContextBuilder WithTracing(bool screenshots = true, bool snapshots = true, bool sources = true)
@@ -415,6 +430,9 @@ public class BrowserContextBuilder
     /// </summary>
     public async Task<IBrowserContext> BuildAsync()
     {
+        if (_videoFps.HasValue && _videoDir is null)
+            throw new InvalidOperationException("WithVideoFps needs WithVideoRecording: no video is recorded without a directory.");
+
         var options = new BrowserNewContextOptions
         {
             ViewportSize = _viewport,
@@ -446,6 +464,7 @@ public class BrowserContextBuilder
             RecordHarMode = _harMode,
             RecordVideoDir = _videoDir,
             RecordVideoSize = _videoSize,
+            RecordVideoFps = _videoFps,
         };
 
         if (_colorScheme != null)

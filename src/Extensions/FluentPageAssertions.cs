@@ -237,6 +237,51 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
     }
 
     /// <summary>
+    /// Asserts that the page has registered a WebMCP tool named <paramref name="name"/>, read through
+    /// <c>page.Webmcp.ToolsAsync()</c>. Requires Playwright 1.64 or newer and a browser launched with
+    /// WebMCP enabled (<c>PlaywrightBrowserBuilder.WithWebMcp()</c>; Chromium or Firefox).
+    /// <para>
+    /// Retries in both directions until <see cref="Configuration.PlaywrightDefaults.AssertionTimeout"/>,
+    /// because pages register and unregister tools at any time and navigation clears them. If WebMCP
+    /// isn't enabled, Playwright's error is raised at once.
+    /// </para>
+    /// </summary>
+    public FluentPageAssertions HaveWebMcpToolAsync(string name, string because = "", params object[] becauseArgs)
+    {
+        var negate = NegateNext;
+        NegateNext = false;
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        IReadOnlyList<WebMCPTool> tools = Array.Empty<WebMCPTool>();
+        string? lastError = null;
+        AddStep(() => PollUntilAsync(
+                async () =>
+                {
+                    try
+                    {
+                        tools = await _page.Webmcp.ToolsAsync().ConfigureAwait(false);
+                        lastError = null;
+                    }
+                    // A navigation mid-read destroys the context; retry. "WebMCP ..." errors (not enabled,
+                    // unsupported engine) can't recover, so they still fail at once.
+                    catch (PlaywrightException e) when (!e.Message.Contains("WebMCP", StringComparison.Ordinal))
+                    {
+                        lastError = e.Message.Split('\n')[0];
+                        return false;
+                    }
+                    return tools.Any(t => t.Name == name) != negate;
+                },
+                () =>
+                {
+                    var registered = tools.Count == 0 ? "none" : string.Join(", ", tools.Select(t => t.Name));
+                    var error = lastError is null ? "" : $" Last read failed: {lastError}.";
+                    return $"Expected page {(negate ? "not to have" : "to have")} WebMCP tool '{name}', but registered tools were: {registered}.{error} URL: {_page.Url}";
+                }),
+            new Because(because, becauseArgs));
+        return this;
+    }
+
+    /// <summary>
     /// Asserts that the page's local storage has an item named <paramref name="name"/> — holding
     /// exactly <paramref name="expectedValue"/> when one is given, holding anything otherwise.
     /// <para>
