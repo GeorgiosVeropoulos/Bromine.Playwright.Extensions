@@ -121,5 +121,35 @@ public class FluentAPIResponseAssertions : FluentBase<FluentAPIResponseAssertion
         }, new Because(because, becauseArgs));
         return this;
     }
-    
+
+    /// <summary>
+    /// Asserts that the full response (request start to last body byte) took no longer than
+    /// <paramref name="maxDuration"/>, using <see cref="IAPIResponse.Timing"/>. Checked once: the
+    /// response is complete, so the duration can't change. Requires Playwright 1.62 or newer.
+    /// </summary>
+    public FluentAPIResponseAssertions RespondWithinAsync(TimeSpan maxDuration, string because = "", params object[] becauseArgs)
+    {
+        var negate = NegateNext;
+        NegateNext = false;
+        if (maxDuration < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maxDuration), maxDuration, "Duration cannot be negative.");
+
+        AddStep(() =>
+        {
+            // ResponseEnd is milliseconds relative to StartTime; -1 means the driver didn't record it.
+            var elapsedMs = _response.Timing.ResponseEnd;
+            if (elapsedMs < 0)
+                throw new PlaywrightException($"Response timing is not available. URL: {_response.Url}");
+
+            var within = elapsedMs <= maxDuration.TotalMilliseconds;
+            if (negate ? within : !within)
+            {
+                var expectation = negate ? "to take longer than" : "to complete within";
+                throw new PlaywrightException(
+                    $"Expected response {expectation} {maxDuration.TotalMilliseconds}ms, but it took {elapsedMs:0.#}ms. URL: {_response.Url}");
+            }
+            return Task.CompletedTask;
+        }, new Because(because, becauseArgs));
+        return this;
+    }
 }

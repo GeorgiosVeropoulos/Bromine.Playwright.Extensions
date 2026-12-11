@@ -415,5 +415,75 @@ public class ApiResponseShouldTests : ApiTestBase
 
         Assert.That(ex!.Message, Does.Contain("/api/ok"));
     }
-}
 
+    // ───────────────────────── RespondWithinAsync ─────────────────────────
+
+    [Test]
+    public async Task RespondWithinAsync_ShouldPass_WhenResponseIsFast()
+    {
+        var response = await Request.GetAsync("/api/ok");
+
+        await response.Should().RespondWithinAsync(TimeSpan.FromSeconds(1));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_ShouldThrow_WhenResponseIsSlow()
+    {
+        var response = await Request.GetAsync("/api/slow");
+
+        var ex = Assert.ThrowsAsync<PlaywrightException>(
+            async () => await response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(500)));
+
+        Assert.That(ex!.Message, Does.Contain("to complete within 500ms, but it took"));
+        Assert.That(ex.Message, Does.Contain("/api/slow"));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_Not_ShouldPass_WhenResponseIsSlow()
+    {
+        var response = await Request.GetAsync("/api/slow");
+
+        await response.Should().Not.RespondWithinAsync(TimeSpan.FromSeconds(1));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_Not_ShouldThrow_WhenResponseIsFast()
+    {
+        var response = await Request.GetAsync("/api/ok");
+
+        var ex = Assert.ThrowsAsync<PlaywrightException>(
+            async () => await response.Should().Not.RespondWithinAsync(TimeSpan.FromSeconds(1)));
+
+        Assert.That(ex!.Message, Does.Contain("to take longer than 1000ms"));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_ShouldMeasureWholeResponse_NotJustHeaders()
+    {
+        // /api/slow waits 2s before responding, so the measured duration must cover it.
+        var response = await Request.GetAsync("/api/slow");
+
+        await response.Should()
+            .Not.RespondWithinAsync(TimeSpan.FromMilliseconds(1_900))
+            .RespondWithinAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_ShouldReject_NegativeDuration()
+    {
+        var response = await Request.GetAsync("/api/ok");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(-1)));
+    }
+
+    [Test]
+    public async Task RespondWithinAsync_ShouldIncludeBecause_InFailure()
+    {
+        var response = await Request.GetAsync("/api/slow");
+
+        var ex = Assert.ThrowsAsync<PlaywrightException>(
+            async () => await response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(100), "the SLA is {0}ms", 100));
+
+        Assert.That(ex!.Message, Does.StartWith("the SLA is 100ms"));
+    }
+}

@@ -258,6 +258,73 @@ public class PageExtensionsTests : TestBase
         }
     }
 
+    // ───────────────────────── WebP screenshots ─────────────────────────
+
+    private static bool IsWebp(byte[] bytes) =>
+        bytes.Length > 12 && System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF"
+                          && System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WEBP";
+
+    private static bool IsPng(byte[] bytes) =>
+        bytes.Length > 8 && System.Text.Encoding.ASCII.GetString(bytes, 1, 3) == "PNG";
+
+    [Test]
+    public async Task FullPageScreenshotAsync_WithType_ShouldReturnWebp()
+    {
+        var bytes = await Page.FullPageScreenshotAsync(ScreenshotType.Webp);
+
+        Assert.That(IsWebp(bytes), Is.True);
+    }
+
+    [TestCase(".webp")]
+    [TestCase(".WEBP")]
+    public async Task FullPageScreenshotAsync_WithWebpPath_ShouldInferFormat(string extension)
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"screenshot-{Guid.NewGuid()}{extension}");
+
+        try
+        {
+            var bytes = await Page.FullPageScreenshotAsync(tempPath);
+
+            Assert.That(IsWebp(bytes), Is.True);
+            Assert.That(IsWebp(await File.ReadAllBytesAsync(tempPath)), Is.True);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    [Test]
+    public async Task FullPageScreenshotAsync_WithPngPath_ShouldStayPng()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"screenshot-{Guid.NewGuid()}.png");
+
+        try
+        {
+            Assert.That(IsPng(await Page.FullPageScreenshotAsync(tempPath)), Is.True);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    [Test]
+    public async Task ScreenshotToBase64Async_WithWebpType_ShouldEncodeWebp()
+    {
+        var base64 = await Page.ScreenshotToBase64Async(ScreenshotType.Webp);
+
+        Assert.That(IsWebp(Convert.FromBase64String(base64)), Is.True);
+    }
+
+    [Test]
+    public async Task ScreenshotToBase64Async_WithoutType_ShouldStillEncodePng()
+    {
+        var base64 = await Page.ScreenshotToBase64Async(fullPage: false);
+
+        Assert.That(IsPng(Convert.FromBase64String(base64)), Is.True);
+    }
+
     // ───────────────────────── ScreenshotToBase64Async ─────────────────────────
 
     [Test]

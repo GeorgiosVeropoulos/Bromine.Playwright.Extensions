@@ -309,24 +309,4 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
             : $"stored items were:\n  {string.Join("\n  ", items.Select(i => $"{i.Name}={i.Value}"))}";
         return $"Expected a {storageName} item named '{name}', but {stored}\nURL: {_page.Url}";
     }
-
-    /// <summary>
-    /// Polls <paramref name="condition"/> until it holds or the assertion timeout elapses,
-    /// mirroring how Playwright's own web-first assertions retry.
-    /// </summary>
-    private static async Task PollUntilAsync(Func<Task<bool>> condition, Func<string> failureMessage)
-    {
-        var deadline = DateTime.UtcNow.AddMilliseconds(PlaywrightDefaults.AssertionTimeout);
-
-        while (true)
-        {
-            if (await condition().ConfigureAwait(false))
-                return;
-
-            if (DateTime.UtcNow >= deadline)
-                throw new PlaywrightException(failureMessage());
-
-            await Task.Delay(PlaywrightDefaults.PollIntervalMs).ConfigureAwait(false);
-        }
-    }
 }

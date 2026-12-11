@@ -154,14 +154,31 @@ public static class PageExtensions
     }
 
     /// <summary>
-    /// Take a full-page screenshot and save it to the specified path.
+    /// Take a full-page screenshot in the given format and return it as a byte array.
+    /// <see cref="ScreenshotType.Webp"/> requires Playwright 1.62 or newer.
+    /// </summary>
+    public static async Task<byte[]> FullPageScreenshotAsync(this IPage page, ScreenshotType type)
+    {
+        return await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true, Type = type });
+    }
+
+    /// <summary>
+    /// Take a full-page screenshot and save it to the specified path. The format follows the
+    /// extension: <c>.png</c>, <c>.jpg</c>/<c>.jpeg</c>, or <c>.webp</c>.
+    /// <para>
+    /// Playwright .NET 1.62 rejects a <c>.webp</c> path unless the type is also set, despite the
+    /// release notes; this sets it from the extension.
+    /// </para>
     /// </summary>
     public static async Task<byte[]> FullPageScreenshotAsync(this IPage page, string savePath)
     {
         return await page.ScreenshotAsync(new PageScreenshotOptions
         {
             FullPage = true,
-            Path = savePath
+            Path = savePath,
+            Type = string.Equals(Path.GetExtension(savePath), ".webp", StringComparison.OrdinalIgnoreCase)
+                ? ScreenshotType.Webp
+                : null
         });
     }
 
@@ -171,6 +188,16 @@ public static class PageExtensions
     public static async Task<string> ScreenshotToBase64Async(this IPage page, bool fullPage = true)
     {
         var bytes = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = fullPage });
+        return Convert.ToBase64String(bytes);
+    }
+
+    /// <summary>
+    /// Take a screenshot in the given format and return it as a Base64 string, e.g. a compact
+    /// <see cref="ScreenshotType.Webp"/> (Playwright 1.62+) for attaching to reports.
+    /// </summary>
+    public static async Task<string> ScreenshotToBase64Async(this IPage page, ScreenshotType type, bool fullPage = true)
+    {
+        var bytes = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = fullPage, Type = type });
         return Convert.ToBase64String(bytes);
     }
 
