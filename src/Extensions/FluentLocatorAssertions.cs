@@ -582,7 +582,7 @@ public class FluentLocatorAssertions : FluentBase<FluentLocatorAssertions>
             }
             catch (System.TimeoutException e)
             {
-                throw new PlaywrightException(
+                throw new PlaywrightAssertionException(
                     $"Expected {_locator} {(negate ? "not to satisfy" : "to satisfy")} `{predicate}`, but it still {(negate ? "did" : "did not")} after {timeout}ms.", e);
             }
         }, new Because(because, becauseArgs));

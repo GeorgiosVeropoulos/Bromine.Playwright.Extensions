@@ -75,7 +75,7 @@ public class PageShouldWebMcpTests
         await RegisterAsync("search");
         await RegisterAsync("checkout");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await _page.Should().HaveWebMcpToolAsync("refund"));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await _page.Should().HaveWebMcpToolAsync("refund"));
 
         Assert.That(ex!.Message, Does.Contain("to have WebMCP tool 'refund'"));
         Assert.That(ex.Message, Does.Contain("search"));
@@ -85,7 +85,7 @@ public class PageShouldWebMcpTests
     [Test]
     public void HaveWebMcpToolAsync_ShouldSayNone_WhenNothingIsRegistered()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await _page.Should().HaveWebMcpToolAsync("search"));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await _page.Should().HaveWebMcpToolAsync("search"));
 
         Assert.That(ex!.Message, Does.Contain("registered tools were: none"));
     }
@@ -103,7 +103,7 @@ public class PageShouldWebMcpTests
     {
         await RegisterAsync("search");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () => await _page.Should().Not.HaveWebMcpToolAsync("search"));
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await _page.Should().Not.HaveWebMcpToolAsync("search"));
 
         Assert.That(ex!.Message, Does.Contain("not to have WebMCP tool 'search'"));
     }

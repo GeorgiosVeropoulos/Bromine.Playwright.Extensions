@@ -67,7 +67,7 @@ public class PageShouldConsoleTests : TestBase
         // rather than spending it. Guards the asymmetric-retry design: were this polled, it
         // would take the full timeout and this would fail.
         var stopwatch = Stopwatch.StartNew();
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveConsoleErrorsAsync();
         });
@@ -90,7 +90,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void HaveConsoleErrorsAsync_ShouldThrow_OnCleanPage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveConsoleErrorsAsync();
         });
@@ -109,7 +109,7 @@ public class PageShouldConsoleTests : TestBase
     {
         await ClickAndAwaitConsole("error-btn", "button error message");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveConsoleErrorsAsync();
         });
@@ -130,7 +130,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void Because_ShouldIncludeMessageOnFailure_HaveConsoleErrors()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveConsoleErrorsAsync(because: "the bad input should have been reported");
         });
@@ -151,7 +151,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void HavePageErrorsAsync_ShouldThrow_OnCleanPage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HavePageErrorsAsync();
         });
@@ -172,7 +172,7 @@ public class PageShouldConsoleTests : TestBase
 
         await Eventually.Async(() => Page.PageErrorsAsync(), e => e.Count > 0);
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HavePageErrorsAsync();
         });
@@ -200,7 +200,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void HaveConsoleMessageAsync_ShouldThrow_WhenMessageNeverArrives()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveConsoleMessageAsync("a message no button ever logs");
         });
@@ -216,7 +216,7 @@ public class PageShouldConsoleTests : TestBase
         await Page.GotoAsync("/about.html");
         await Page.ClearConsoleAsync();
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveConsoleMessageAsync("nothing will be logged here");
         });
@@ -233,7 +233,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void Not_HaveConsoleMessageAsync_ShouldThrow_WhenMessageWasLogged()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveConsoleMessageAsync("page loaded cleanly");
         });
@@ -246,7 +246,7 @@ public class PageShouldConsoleTests : TestBase
     {
         await ClickAndAwaitConsole("error-btn", "button error message");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().Not.HaveConsoleErrorsAsync(because: "the page should render without errors");
         });
@@ -257,7 +257,7 @@ public class PageShouldConsoleTests : TestBase
     [Test]
     public void Because_WithFormat_ShouldIncludeFormattedMessage_ConsoleMessage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should().HaveConsoleMessageAsync(
                 "never logged",
@@ -286,7 +286,7 @@ public class PageShouldConsoleTests : TestBase
     {
         await ClickAndAwaitConsole("error-btn", "button error message");
 
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             await Page.Should()
                 .HaveTitleAsync("Console - Bromine Test")

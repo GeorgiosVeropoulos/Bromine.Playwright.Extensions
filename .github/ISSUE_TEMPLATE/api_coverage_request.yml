@@ -9,7 +9,7 @@ body:
         This library wraps the parts of Playwright that make **automated E2E tests** nicer to
         write. The scope test for any addition: *could an automated test ever assert on it?*
         Interactive and dev-tooling APIs (debuggers, pick-locator, event plumbing) are
-        intentionally out — the README's *"Intentionally not wrapped"* lists say why, so please
+        intentionally out — the CHANGELOG's *"Intentionally not wrapped"* lists say why, so please
         check them first.
 
   - type: input

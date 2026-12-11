@@ -46,7 +46,7 @@ public class LocatorShouldSatisfyTests : TestBase
     [Test]
     public void SatisfyAsync_WithArg_ShouldThrow_WhenPredicateIsFalsy()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Box.Should().SatisfyAsync("(el, w) => el.offsetWidth >= w", 500, new() { Timeout = 300 }));
 
         Assert.That(ex!.Message, Does.Contain("to satisfy `(el, w) => el.offsetWidth >= w`"));
@@ -55,7 +55,7 @@ public class LocatorShouldSatisfyTests : TestBase
     [Test]
     public void SatisfyAsync_ShouldThrow_WithPredicateInMessage_WhenNeverTruthy()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Box.Should().SatisfyAsync("el => el.dataset.state === 'ready'"));
 
         Assert.That(ex!.Message, Does.Contain("to satisfy `el => el.dataset.state === 'ready'`, but it still did not"));
@@ -66,7 +66,7 @@ public class LocatorShouldSatisfyTests : TestBase
     {
         var stopwatch = Stopwatch.StartNew();
 
-        Assert.ThrowsAsync<PlaywrightException>(async () => await Box.Should().SatisfyAsync("el => false"));
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () => await Box.Should().SatisfyAsync("el => false"));
 
         Assert.That(stopwatch.ElapsedMilliseconds, Is.GreaterThanOrEqualTo(PlaywrightDefaults.AssertionTimeout * 0.9));
         Assert.That(stopwatch.ElapsedMilliseconds, Is.LessThan(PlaywrightDefaults.AssertionTimeout * 3));
@@ -77,7 +77,7 @@ public class LocatorShouldSatisfyTests : TestBase
     {
         var stopwatch = Stopwatch.StartNew();
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Box.Should().SatisfyAsync("el => false", new LocatorWaitForFunctionOptions { Timeout = 300 }));
 
         Assert.That(ex!.Message, Does.Contain("after 300ms"));
@@ -156,7 +156,7 @@ public class LocatorShouldSatisfyTests : TestBase
     [Test]
     public void SatisfyAsync_Not_ShouldThrow_WhenPredicateStaysTruthy()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Box.Should().Not.SatisfyAsync("el => true", new LocatorWaitForFunctionOptions { Timeout = 300 }));
 
         Assert.That(ex!.Message, Does.Contain("not to satisfy `el => true`, but it still did"));
@@ -186,7 +186,7 @@ public class LocatorShouldSatisfyTests : TestBase
     [Test]
     public void SatisfyAsync_ShouldTimeOut_WhenLocatorMatchesNothing()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Page.Locator("#missing").Should().SatisfyAsync("el => true", new LocatorWaitForFunctionOptions { Timeout = 300 }));
 
         Assert.That(ex!.Message, Does.Contain("but it still did not after 300ms"));
@@ -201,7 +201,7 @@ public class LocatorShouldSatisfyTests : TestBase
     [Test]
     public void SatisfyAsync_ShouldIncludeBecause_InFailure()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await Box.Should().SatisfyAsync("el => false", new LocatorWaitForFunctionOptions { Timeout = 200 }, "the box should {0}", "grow"));
 
         Assert.That(ex!.Message, Does.StartWith("the box should grow"));

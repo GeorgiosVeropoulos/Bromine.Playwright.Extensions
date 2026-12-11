@@ -51,8 +51,8 @@ These keep the library coherent; PRs that follow them merge much faster.
 - **Public API changes are additive only.** Adding an optional parameter to an existing public
   method is binary-breaking for compiled consumers — add a sibling method or an overload instead.
 - **Probe before you wrap.** Never expose an upstream API you haven't called on all three engines;
-  several have shipped broken or inert (see the caveats tables in the README). A known upstream
-  defect is recorded in the README, **not** pinned with a test — such a test only fails when
+  several have shipped broken or inert (see the caveats tables in the CHANGELOG). A known upstream
+  defect is recorded in the CHANGELOG, **not** pinned with a test — such a test only fails when
   Playwright fixes the bug, turning good news into a red build.
 - **Timeouts come from `PlaywrightDefaults`**, never hard-coded.
 
@@ -75,7 +75,7 @@ package. You don't need to touch versions in a PR unless it's the Playwright bum
 
 ## Reporting issues
 
-Before filing, check the README's *"Caveats found while testing"* tables — several surprising
+Before filing, check the CHANGELOG's *"Caveats found while testing"* tables — several surprising
 behaviours are documented upstream Playwright defects, not bugs in this library (those belong at
 [microsoft/playwright-dotnet](https://github.com/microsoft/playwright-dotnet/issues)).
 

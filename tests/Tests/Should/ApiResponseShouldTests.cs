@@ -28,7 +28,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void BeOKAsync_ShouldThrow_WhenResponseIs404()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/not-found");
             await response.Should().BeOKAsync();
@@ -38,7 +38,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void BeOKAsync_ShouldThrow_WhenResponseIs500()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/error");
             await response.Should().BeOKAsync();
@@ -66,7 +66,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Not_BeOKAsync_ShouldThrow_WhenResponseIs200()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().Not.BeOKAsync();
@@ -104,7 +104,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveStatusAsync_ShouldThrow_WhenStatusDoesNotMatch()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveStatusAsync(404);
@@ -114,7 +114,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveStatusAsync_ShouldIncludeExpectedAndActualInMessage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveStatusAsync(500);
@@ -153,7 +153,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveHeaderAsync_ShouldThrow_WhenHeaderDoesNotExist()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveHeaderAsync("X-Non-Existent");
@@ -175,7 +175,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveHeaderValueAsync_ShouldThrow_WhenHeaderValueDoesNotMatch()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/custom-header");
             await response.Should().HaveHeaderValueAsync("X-Custom-Header", "wrong-value");
@@ -187,7 +187,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveHeaderValueAsync_ShouldThrow_WhenHeaderDoesNotExist()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveHeaderValueAsync("X-Non-Existent", "any-value");
@@ -223,7 +223,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void BodyContainsAsync_ShouldThrow_WhenBodyDoesNotContainSubstring()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().BodyContainsAsync("this text is not in the response");
@@ -291,7 +291,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Not_HaveStatusAsync_ShouldThrow_WhenStatusMatches()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().Not.HaveStatusAsync(200);
@@ -309,7 +309,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Not_HaveHeaderAsync_ShouldThrow_WhenHeaderExists()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().Not.HaveHeaderAsync("content-type");
@@ -327,7 +327,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Not_HaveHeaderValueAsync_ShouldThrow_WhenValueMatches()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/custom-header");
             await response.Should().Not.HaveHeaderValueAsync("X-Custom-Header", "custom-value");
@@ -345,7 +345,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Not_BodyContainsAsync_ShouldThrow_WhenBodyContains()
     {
-        Assert.ThrowsAsync<PlaywrightException>(async () =>
+        Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().Not.BodyContainsAsync("success");
@@ -357,7 +357,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Because_ShouldIncludeMessageOnFailure()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/not-found");
             await response.Should().BeOKAsync(because: "the API should return success");
@@ -369,7 +369,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void Because_WithFormat_ShouldIncludeFormattedMessage()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveStatusAsync(404, because: "endpoint {0} should return {1}", becauseArgs: ["/api/ok", 404]);
@@ -383,7 +383,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveStatusAsync_ErrorMessage_ShouldContainUrl()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveStatusAsync(999);
@@ -395,7 +395,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void HaveHeaderAsync_ErrorMessage_ShouldContainUrl()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().HaveHeaderAsync("X-Missing");
@@ -407,7 +407,7 @@ public class ApiResponseShouldTests : ApiTestBase
     [Test]
     public void BodyContainsAsync_ErrorMessage_ShouldContainUrl()
     {
-        var ex = Assert.ThrowsAsync<PlaywrightException>(async () =>
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(async () =>
         {
             var response = await Request.GetAsync("/api/ok");
             await response.Should().BodyContainsAsync("nope");
@@ -431,7 +431,7 @@ public class ApiResponseShouldTests : ApiTestBase
     {
         var response = await Request.GetAsync("/api/slow");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(500)));
 
         Assert.That(ex!.Message, Does.Contain("to complete within 500ms, but it took"));
@@ -451,7 +451,7 @@ public class ApiResponseShouldTests : ApiTestBase
     {
         var response = await Request.GetAsync("/api/ok");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await response.Should().Not.RespondWithinAsync(TimeSpan.FromSeconds(1)));
 
         Assert.That(ex!.Message, Does.Contain("to take longer than 1000ms"));
@@ -481,7 +481,7 @@ public class ApiResponseShouldTests : ApiTestBase
     {
         var response = await Request.GetAsync("/api/slow");
 
-        var ex = Assert.ThrowsAsync<PlaywrightException>(
+        var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await response.Should().RespondWithinAsync(TimeSpan.FromMilliseconds(100), "the SLA is {0}ms", 100));
 
         Assert.That(ex!.Message, Does.StartWith("the SLA is 100ms"));
