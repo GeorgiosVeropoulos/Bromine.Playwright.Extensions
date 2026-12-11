@@ -68,15 +68,31 @@ jobs:
         run: dotnet pack src/Bromine.Playwright.Extensions.csproj -c Release --no-build -o ./nupkgs /p:Version=${{ steps.version.outputs.VERSION }}
 
       # Right before the push: the temporary key lives about an hour. Needs a matching Trusted
-      # Publishing policy on nuget.org (repo + publish.yml); no long-lived API key is stored.
+      # Publishing policy on nuget.org (repo + publish.yml). If the exchange fails, the push
+      # falls back to the NUGET_API_KEY secret.
       - name: NuGet login (Trusted Publishing)
         id: nuget-login
         uses: NuGet/login@v1
+        continue-on-error: true
         with:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Push to NuGet
-        run: dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+        env:
+          OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          FALLBACK_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -n "$OIDC_KEY" ]; then
+            echo "Pushing with Trusted Publishing key."
+            KEY="$OIDC_KEY"
+          elif [ -n "$FALLBACK_KEY" ]; then
+            echo "::warning::Trusted Publishing login failed; falling back to the NUGET_API_KEY secret."
+            KEY="$FALLBACK_KEY"
+          else
+            echo "::error::No NuGet key: Trusted Publishing login failed and NUGET_API_KEY is not set."
+            exit 1
+          fi
+          dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key "$KEY" --skip-duplicate
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
