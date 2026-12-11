@@ -85,6 +85,59 @@ public static class PageExtensions
     }
 
     /// <summary>
+    /// Run <paramref name="action"/> and wait until the dialog it opens (alert, confirm, prompt,
+    /// beforeunload) has been closed, returning that dialog. Uses <c>IPage.DialogClosed</c>;
+    /// requires Playwright 1.63 or newer.
+    /// <para>
+    /// Closing is up to your <c>page.Dialog</c> handler (accept or dismiss). With no handler,
+    /// Playwright dismisses the dialog automatically, which also counts. The subscription is made
+    /// before the action runs, so a dialog that closes immediately is not missed.
+    /// </para>
+    /// </summary>
+    /// <exception cref="TimeoutException">No dialog closed within <paramref name="timeoutMs"/>
+    /// (default <see cref="PlaywrightDefaults.ActionTimeout"/>; 0 waits indefinitely).</exception>
+    /// <exception cref="PlaywrightException">The page closed or crashed while waiting.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeoutMs"/> is negative.</exception>
+    public static async Task<IDialog> WaitForDialogClosedAsync(
+        this IPage page,
+        Func<Task> action,
+        float? timeoutMs = null)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (timeoutMs < 0)
+            throw new ArgumentOutOfRangeException(nameof(timeoutMs), timeoutMs, "Timeout cannot be negative; use 0 for no timeout.");
+
+        var closed = new TaskCompletionSource<IDialog>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnClosed(object? sender, IDialog dialog) => closed.TrySetResult(dialog);
+        void OnPageGone(object? sender, IPage p) => closed.TrySetException(
+            new PlaywrightException($"The page closed or crashed while waiting for a dialog to close. URL: {p.Url}"));
+
+        page.DialogClosed += OnClosed;
+        page.Close += OnPageGone;
+        page.Crash += OnPageGone;
+        using var timer = new CancellationTokenSource();
+        try
+        {
+            await action().ConfigureAwait(false);
+
+            // 0 means no timeout, as it does for Playwright's own timeouts.
+            var ms = timeoutMs ?? PlaywrightDefaults.ActionTimeout;
+            var timeout = ms == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(ms);
+            var winner = await Task.WhenAny(closed.Task, Task.Delay(timeout, timer.Token)).ConfigureAwait(false);
+            if (winner != closed.Task)
+                throw new TimeoutException($"No dialog was closed within {ms}ms. URL: {page.Url}");
+            return await closed.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            timer.Cancel();
+            page.DialogClosed -= OnClosed;
+            page.Close -= OnPageGone;
+            page.Crash -= OnPageGone;
+        }
+    }
+
+    /// <summary>
     /// Get a cookie by name from the current browser context.
     /// Returns null if the cookie is not found.
     /// </summary>

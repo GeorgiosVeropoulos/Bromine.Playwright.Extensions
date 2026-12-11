@@ -427,6 +427,24 @@ public class FluentLocatorAssertions : FluentBase<FluentLocatorAssertions>
     }
 
     /// <summary>
+    /// Asserts that exactly <paramref name="expected"/> of the locator's elements are visible,
+    /// ignoring hidden matches. Delegates to Playwright's <c>ToHaveCountAsync</c> on
+    /// <c>ILocator.Visible</c>, so it retries the same way; requires Playwright 1.63 or newer.
+    /// For comparisons, chain from the locator: <c>locator.Visible.Should().HaveCountGreaterThanAsync(n)</c>.
+    /// </summary>
+    public FluentLocatorAssertions HaveVisibleCountAsync(int expected, LocatorAssertionsToHaveCountOptions? options = null,
+        string because = "", params object[] becauseArgs)
+    {
+        var negate = TakeNegate();
+        RequireNonNegative(expected, nameof(expected));
+        AddStep(() => negate
+                ? Expect(_locator.Visible).Not.ToHaveCountAsync(expected, options)
+                : Expect(_locator.Visible).ToHaveCountAsync(expected, options),
+            new Because(because, becauseArgs));
+        return this;
+    }
+
+    /// <summary>
     /// Asserts that the locator resolves to more than <paramref name="expected"/> DOM nodes.
     /// Playwright has no native matcher for this; the count is polled until it holds or
     /// <see cref="Configuration.PlaywrightDefaults.AssertionTimeout"/> elapses, in both directions.

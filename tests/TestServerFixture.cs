@@ -58,6 +58,19 @@ public class TestServerFixture
             return Results.Ok(new { slow = true });
         });
 
+        // HTTP Basic challenge; echoes the username the browser answered with.
+        _app.MapGet("/auth/basic", (HttpContext ctx) =>
+        {
+            var header = ctx.Request.Headers.Authorization.ToString();
+            if (!header.StartsWith("Basic ", StringComparison.Ordinal))
+            {
+                ctx.Response.Headers.WWWAuthenticate = "Basic realm=\"test\"";
+                return Results.StatusCode(401);
+            }
+            var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(header["Basic ".Length..]));
+            return Results.Text($"user={decoded.Split(':')[0]}");
+        });
+
         _app.MapGet("/api/download", () =>
         {
             var content = "This is a test download file."u8.ToArray();
