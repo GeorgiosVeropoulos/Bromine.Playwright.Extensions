@@ -34,6 +34,7 @@ public class PlaywrightBrowserBuilder
     private bool? _handleSighup;
     private string? _tracesDir;
     private string? _artifactsDir;
+    private bool _webMcp;
 
     private PlaywrightBrowserBuilder() { }
 
@@ -134,6 +135,23 @@ public class PlaywrightBrowserBuilder
     }
 
     /// <summary>
+    /// Turn on the experimental WebMCP API so pages can register tools (read with
+    /// <c>page.Webmcp</c>, asserted with <c>page.Should().HaveWebMcpToolAsync</c>). Requires
+    /// Playwright 1.64 or newer.
+    /// <para>
+    /// Chromium gets <c>--enable-features=WebMCP</c>, merged into the last <c>--enable-features</c>
+    /// passed through <see cref="WithArgs"/>; Firefox gets the <c>dom.modelcontext.*</c> preferences.
+    /// WebKit has no WebMCP support, so <see cref="BuildAsync"/> throws <see cref="NotSupportedException"/>.
+    /// Pages see the API as <c>document.modelContext</c> in Chromium and <c>navigator.modelContext</c> in Firefox.
+    /// </para>
+    /// </summary>
+    public PlaywrightBrowserBuilder WithWebMcp(bool enabled = true)
+    {
+        _webMcp = enabled;
+        return this;
+    }
+
+    /// <summary>
     /// Set the downloads directory.
     /// </summary>
     public PlaywrightBrowserBuilder WithDownloadsPath(string path)
@@ -230,6 +248,9 @@ public class PlaywrightBrowserBuilder
     /// </summary>
     public async Task<PlaywrightBrowserResult> BuildAsync()
     {
+        if (_webMcp && _browserType == BrowserType.Webkit)
+            throw new NotSupportedException("WebMCP is not supported in WebKit; use Chromium or Firefox with WithWebMcp().");
+
         var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
 
         var browserType = _browserType switch
@@ -246,7 +267,14 @@ public class PlaywrightBrowserBuilder
             Timeout = _timeout,
             Channel = _channel,
             ExecutablePath = _executablePath,
-            Args = _args,
+            Args = _webMcp && _browserType == BrowserType.Chromium ? WithWebMcpFeature(_args) : _args,
+            FirefoxUserPrefs = _webMcp && _browserType == BrowserType.Firefox
+                ? new Dictionary<string, object>
+                {
+                    ["dom.modelcontext.enabled"] = true,
+                    ["dom.modelcontext.testing.enabled"] = true
+                }
+                : null,
             DownloadsPath = _downloadsPath,
             ChromiumSandbox = _chromiumSandbox,
             Proxy = _proxy,
@@ -260,6 +288,19 @@ public class PlaywrightBrowserBuilder
 
         var browser = await browserType.LaunchAsync(options);
         return new PlaywrightBrowserResult(playwright, browser);
+    }
+
+    // Chromium honours only the last --enable-features switch, so add WebMCP to that one.
+    internal static IEnumerable<string> WithWebMcpFeature(IEnumerable<string>? args)
+    {
+        const string prefix = "--enable-features=";
+        var list = args?.ToList() ?? new List<string>();
+        var index = list.FindLastIndex(a => a.StartsWith(prefix, StringComparison.Ordinal));
+        if (index < 0)
+            list.Add(prefix + "WebMCP");
+        else if (!list[index][prefix.Length..].Split(',').Contains("WebMCP"))
+            list[index] += ",WebMCP";
+        return list;
     }
 
     internal enum BrowserType
