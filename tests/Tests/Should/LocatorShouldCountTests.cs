@@ -226,7 +226,10 @@ public class LocatorShouldCountTests : TestBase
     [Test]
     public void Not_ShouldNotLeak_AfterArgumentValidationThrows()
     {
+        // Reusing one builder is the point: it proves Not doesn't leak past a throwing call.
+#pragma warning disable BROW201
         var should = Items.Should();
+#pragma warning restore BROW201
 
         Assert.Throws<ArgumentOutOfRangeException>(() => should.Not.HaveCountGreaterThanAsync(-1));
 

@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Trusted Publishing: lets NuGet/login exchange a GitHub OIDC token for a short-lived API key.
+      id-token: write
 
     steps:
       - uses: actions/checkout@v5
@@ -65,8 +67,16 @@ jobs:
           PackageReleaseNotes: ${{ steps.notes.outputs.BODY }}
         run: dotnet pack src/Bromine.Playwright.Extensions.csproj -c Release --no-build -o ./nupkgs /p:Version=${{ steps.version.outputs.VERSION }}
 
+      # Right before the push: the temporary key lives about an hour. Needs a matching Trusted
+      # Publishing policy on nuget.org (repo + publish.yml); no long-lived API key is stored.
+      - name: NuGet login (Trusted Publishing)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet
-        run: dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        run: dotnet nuget push ./nupkgs/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
