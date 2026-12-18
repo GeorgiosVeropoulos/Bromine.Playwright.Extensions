@@ -19,7 +19,7 @@ dotnet add package Bromine.Playwright.Extensions
 Or add to your `.csproj`:
 
 ```xml
-<PackageReference Include="Bromine.Playwright.Extensions" Version="1.9.0" />
+<PackageReference Include="Bromine.Playwright.Extensions" Version="1.10.0" />
 ```
 
 ---
@@ -28,7 +28,7 @@ Or add to your `.csproj`:
 
 ### 1. Fluent Assertions — `.Should()`
 
-Chain-able, readable assertions for `ILocator`, `IPage`, `IAPIResponse`, and `IResponse`.
+Chain-able, readable assertions for `ILocator`, `IPage`, `IAPIResponse`, `IResponse` and `IAPIRequestContext`.
 
 ```csharp
 using Bromine.Playwright.Extensions.Assertions;
@@ -72,6 +72,19 @@ await response.Should().Not.BeOKAsync();
 await response.Should()
     .BeOKAsync(because: "the users endpoint should be healthy")
     .BodyContainsAsync("Alice", because: "Alice should be in the user list");
+
+// Retry a block of assertions until it all passes (Playwright 1.66+). A response never changes,
+// so re-send the request on each attempt:
+await request.Should().EventuallyRespondAsync(
+    r => r.GetAsync("/api/status"),
+    res => res.Should().BeOKAsync().BodyContainsAsync("ready"),
+    timeout: TimeSpan.FromSeconds(60));
+
+await page.Should().AllPassAsync(async p =>
+{
+    await p.Locator("#refresh").ClickAsync();
+    await p.Locator(".row").Should().HaveCountAsync(3);
+});
 ```
 
 ### 2. Browser Builder Pattern
@@ -345,7 +358,7 @@ The `.nupkg` includes the library DLL, XML docs, and the bundled Roslyn analyzer
 dotnet nuget add source /path/to/nupkgs --name LocalBromine
 
 # Install
-dotnet add package Bromine.Playwright.Extensions --version 1.9.0
+dotnet add package Bromine.Playwright.Extensions --version 1.10.0
 ```
 
 ---
@@ -353,7 +366,7 @@ dotnet add package Bromine.Playwright.Extensions --version 1.9.0
 ## Requirements
 
 - .NET 8.0+
-- Microsoft.Playwright 1.65.2+
+- Microsoft.Playwright 1.66.1+
 
 ## Contributing
 

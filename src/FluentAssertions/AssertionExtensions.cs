@@ -50,6 +50,9 @@ public static class AssertionExtensions
     /// </summary>
     public static FluentAPIResponseAssertions Should(this IAPIResponse response) => new(response);
 
+    /// <summary>Start a fluent chain on an <see cref="IAPIRequestContext"/> for retry blocks that re-send requests.</summary>
+    public static FluentAPIRequestContextAssertions Should(this IAPIRequestContext request) => new(request);
+
     /// <summary>
     /// Start a fluent assertion chain on an <see cref="IResponse"/> — the navigation or network
     /// response from <c>GotoAsync</c> / <c>WaitForResponseAsync</c>.

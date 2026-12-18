@@ -9,6 +9,7 @@ namespace Bromine.Playwright.Extensions.Configuration;
 public static class PlaywrightDefaults
 {
     private static float _assertionTimeout = 5_000;
+    private static float _toPassTimeout = 30_000;
 
     /// <summary>
     /// Default timeout in milliseconds for assertion operations.
@@ -29,6 +30,17 @@ public static class PlaywrightDefaults
             _assertionTimeout = value;
             // Fully qualified: bare `Assertions` would bind to this library's own namespace.
             Microsoft.Playwright.Assertions.SetDefaultExpectTimeout(value);
+        }
+    }
+
+    /// <summary>Default retry-block timeout in ms (default 30000), applied via <see cref="Microsoft.Playwright.Assertions.SetDefaultExpectToPassTimeout"/>. Playwright 1.66+.</summary>
+    public static float ToPassTimeout
+    {
+        get => _toPassTimeout;
+        set
+        {
+            _toPassTimeout = value;
+            Microsoft.Playwright.Assertions.SetDefaultExpectToPassTimeout(value);
         }
     }
 
@@ -68,6 +80,7 @@ public static class PlaywrightDefaults
     public static void Reset()
     {
         AssertionTimeout = 5_000;
+        ToPassTimeout = 30_000;
         NavigationTimeout = 30_000;
         ActionTimeout = 15_000;
         DefaultRetryCount = 3;

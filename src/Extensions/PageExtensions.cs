@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Playwright;
 using Bromine.Playwright.Extensions.Configuration;
 
@@ -442,6 +443,25 @@ public static class PageExtensions
         int? depth = null,
         float? timeoutMs = null)
         => page.GetAriaSnapshotAsync(depth, AriaSnapshotMode.Ai, timeoutMs);
+
+    /// <summary>Capture the page's aria snapshot as parsed JSON; <paramref name="depth"/> only applies in <see cref="AriaSnapshotMode.Ai"/>. Playwright 1.66+.</summary>
+    public static async Task<JsonElement> GetAriaSnapshotJsonAsync(
+        this IPage page,
+        int? depth = null,
+        AriaSnapshotMode? mode = null,
+        bool? boxes = null,
+        float? timeoutMs = null)
+    {
+        var json = await page.AriaSnapshotJSONAsync(new PageAriaSnapshotJSONOptions
+        {
+            Depth = depth,
+            Mode = mode,
+            Boxes = boxes,
+            Timeout = timeoutMs ?? PlaywrightDefaults.ActionTimeout
+        });
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.Clone();
+    }
 
     /// <summary>
     /// Start recording a screencast to <paramref name="savePath"/>, creating the directory if

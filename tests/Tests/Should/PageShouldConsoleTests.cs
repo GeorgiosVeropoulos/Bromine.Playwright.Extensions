@@ -180,6 +180,41 @@ public class PageShouldConsoleTests : TestBase
         Assert.That(ex!.Message, Does.Contain("uncaught button failure"));
     }
 
+    // ───────────────────────── HavePageErrorsAsync(sinceNavigationOnly) — Playwright 1.66 ─────────────────────────
+
+    private async Task ThrowThenReloadAsync()
+    {
+        await Page.Locator("[data-testid=throw-btn]").ClickAsync();
+        await Eventually.Async(() => Page.PageErrorsAsync(), e => e.Count > 0);
+        await Page.GotoAsync("/console.html");
+    }
+
+    [Test]
+    public async Task Not_HavePageErrorsAsync_SinceNavigation_ShouldIgnoreErrorsFromThePreviousPage()
+    {
+        await ThrowThenReloadAsync();
+
+        await Page.Should().Not.HavePageErrorsAsync(sinceNavigationOnly: true);
+    }
+
+    [Test]
+    public async Task HavePageErrorsAsync_All_ShouldStillSeeErrorsFromThePreviousPage()
+    {
+        await ThrowThenReloadAsync();
+
+        await Page.Should().HavePageErrorsAsync(sinceNavigationOnly: false);
+        await Page.Should().HavePageErrorsAsync();
+    }
+
+    [Test]
+    public async Task HavePageErrorsAsync_SinceNavigation_ShouldPass_ForAnErrorOnThisPage()
+    {
+        await ThrowThenReloadAsync();
+        await Page.Locator("[data-testid=throw-btn]").ClickAsync();
+
+        await Page.Should().HavePageErrorsAsync(sinceNavigationOnly: true, because: "the click throws");
+    }
+
     // ───────────────────────── HaveConsoleMessageAsync ─────────────────────────
 
     [Test]

@@ -17,6 +17,8 @@ public class TestServerFixture
     /// </summary>
     public static string BaseUrl { get; private set; } = null!;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> EventuallyOkHits = new();
+
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
@@ -69,6 +71,31 @@ public class TestServerFixture
             }
             var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(header["Basic ".Length..]));
             return Results.Text($"user={decoded.Split(':')[0]}");
+        });
+
+        // Answers 503 until it has been hit `failures` times under `key`, then 200 — for retry-block tests.
+        _app.MapGet("/api/eventually-ok", (string key, int failures) =>
+        {
+            var hits = EventuallyOkHits.AddOrUpdate(key, 1, (_, n) => n + 1);
+            return hits > failures
+                ? Results.Ok(new { ready = true, hits })
+                : Results.Json(new { ready = false, hits }, statusCode: 503);
+        });
+
+        // Echoes every text frame back, prefixed with "echo:".
+        _app.UseWebSockets();
+        _app.Map("/ws", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            var buffer = new byte[4096];
+            while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+            {
+                var result = await ws.ReceiveAsync(buffer, CancellationToken.None);
+                if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+                var reply = System.Text.Encoding.UTF8.GetBytes("echo:" + System.Text.Encoding.UTF8.GetString(buffer, 0, result.Count));
+                await ws.SendAsync(reply, System.Net.WebSockets.WebSocketMessageType.Text, true, CancellationToken.None);
+            }
         });
 
         _app.MapGet("/api/download", () =>

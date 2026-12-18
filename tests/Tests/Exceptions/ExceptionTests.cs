@@ -17,7 +17,7 @@ public class ExceptionTests : TestBase
         var message = Assert
             .ThrowsAsync<PlaywrightAssertionException>(async () => await invalidLocator.Should().BeVisibleAsync())?.Message;
         
-        Assert.That(message, Does.Contain("Locator expected to be visible"));
+        Assert.That(message, Does.Contain("Expect(locator).ToBeVisibleAsync() failed"));
     }
 
     [Test]
