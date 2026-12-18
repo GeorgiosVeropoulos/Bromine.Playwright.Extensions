@@ -158,11 +158,16 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
     /// </para>
     /// </summary>
     public FluentPageAssertions HavePageErrorsAsync(string because = "", params object[] becauseArgs)
+        => HavePageErrorsAsync(false, because, becauseArgs);
+
+    /// <summary>Assert an uncaught page error was raised, optionally only since the last navigation; polls when present, checks once when negated. Playwright 1.66+.</summary>
+    public FluentPageAssertions HavePageErrorsAsync(bool sinceNavigationOnly, string because = "", params object[] becauseArgs)
     {
         var negate = NegateNext;
+        var filter = sinceNavigationOnly ? PageErrorsFilter.SinceNavigation : PageErrorsFilter.All;
         AddStep(() => AssertLogHasEntriesAsync(
                 negate,
-                async () => (await _page.PageErrorsAsync()).ToList(),
+                async () => (await _page.PageErrorsAsync(new PagePageErrorsOptions { Filter = filter })).ToList(),
                 found => $"Expected no page errors, but found {found.Count}:\n  {string.Join("\n  ", found)}\nURL: {_page.Url}",
                 () => $"Expected the page to raise an uncaught error, but none were recorded. URL: {_page.Url}"),
             new Because(because, becauseArgs));
@@ -353,5 +358,17 @@ public class FluentPageAssertions : FluentBase<FluentPageAssertions>
             ? $"the {storageName} is empty"
             : $"stored items were:\n  {string.Join("\n  ", items.Select(i => $"{i.Name}={i.Value}"))}";
         return $"Expected a {storageName} item named '{name}', but {stored}\nURL: {_page.Url}";
+    }
+
+    /// <summary>Re-run <paramref name="block"/> until every assertion in it passes or <paramref name="timeout"/> (default <see cref="Configuration.PlaywrightDefaults.ToPassTimeout"/>) elapses; wraps <c>Expect(callback).ToPassAsync()</c>, cannot be negated. Playwright 1.66+.</summary>
+    public FluentPageAssertions AllPassAsync(
+        Func<IPage, Task> block,
+        TimeSpan? timeout = null,
+        IEnumerable<TimeSpan>? intervals = null,
+        string because = "", params object[] becauseArgs)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        AddRetryBlockStep(() => block(_page), timeout, intervals, new Because(because, becauseArgs));
+        return this;
     }
 }

@@ -95,6 +95,37 @@ public class FluentBase<TSelf> : ICriticalNotifyCompletion where TSelf : FluentB
         }
     }
 
+    /// <summary>Queue <paramref name="block"/> as one step retried by <c>Expect(callback).ToPassAsync()</c>; cannot be negated.</summary>
+    protected void AddRetryBlockStep(
+        Func<Task> block,
+        TimeSpan? timeout,
+        IEnumerable<TimeSpan>? intervals,
+        IBecause because,
+        [CallerMemberName] string caller = "")
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        if (NegateNext)
+        {
+            NegateNext = false;
+            throw new NotSupportedException(
+                $"{caller} cannot be negated: \"the block never passes\" is not something a retry can prove. Negate the assertions inside the block instead.");
+        }
+        if (timeout < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "Timeout cannot be negative; use TimeSpan.Zero for no timeout.");
+
+        // Snapshot now, so a caller mutating its list later can't change a queued step.
+        var intervalsMs = intervals?.Select(i => i < TimeSpan.Zero
+                ? throw new ArgumentOutOfRangeException(nameof(intervals), i, "Intervals cannot be negative.")
+                : (int)i.TotalMilliseconds)
+            .ToList();
+
+        AddStep(() => Microsoft.Playwright.Assertions.Expect(block).ToPassAsync(new FunctionAssertionsToPassOptions
+        {
+            Timeout = timeout is { } t ? (float)t.TotalMilliseconds : null,
+            Intervals = intervalsMs
+        }), because);
+    }
+
     protected ILocatorAssertions Expect(ILocator locator) => Microsoft.Playwright.Assertions.Expect(locator);
     protected IPageAssertions Expect(IPage page) => Microsoft.Playwright.Assertions.Expect(page);
     protected IAPIResponseAssertions Expect(IAPIResponse response) => Microsoft.Playwright.Assertions.Expect(response);

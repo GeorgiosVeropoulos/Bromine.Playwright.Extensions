@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bromine.Playwright.Extensions.Configuration;
 using Microsoft.Playwright;
 
@@ -40,6 +41,25 @@ public static class LocatorExtensions
         int? depth = null,
         float? timeoutMs = null)
         => locator.GetAriaSnapshotAsync(depth, AriaSnapshotMode.Ai, timeoutMs);
+
+    /// <summary>Capture the element's aria snapshot as parsed JSON; <paramref name="depth"/> only applies in <see cref="AriaSnapshotMode.Ai"/>. Playwright 1.66+.</summary>
+    public static async Task<JsonElement> GetAriaSnapshotJsonAsync(
+        this ILocator locator,
+        int? depth = null,
+        AriaSnapshotMode? mode = null,
+        bool? boxes = null,
+        float? timeoutMs = null)
+    {
+        var json = await locator.AriaSnapshotJSONAsync(new LocatorAriaSnapshotJSONOptions
+        {
+            Depth = depth,
+            Mode = mode,
+            Boxes = boxes,
+            Timeout = timeoutMs ?? PlaywrightDefaults.ActionTimeout
+        });
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.Clone();
+    }
 
     /// <summary>
     /// Rewrite this locator to follow Playwright's recommended practices — test ids and aria

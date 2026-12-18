@@ -798,5 +798,16 @@ public class FluentLocatorAssertions : FluentBase<FluentLocatorAssertions>
             new Because(because, becauseArgs));
         return this;
     }
-    
+
+    /// <summary>Re-run <paramref name="block"/> until every assertion in it passes or <paramref name="timeout"/> (default <see cref="Configuration.PlaywrightDefaults.ToPassTimeout"/>) elapses; wraps <c>Expect(callback).ToPassAsync()</c>, cannot be negated. Playwright 1.66+.</summary>
+    public FluentLocatorAssertions AllPassAsync(
+        Func<ILocator, Task> block,
+        TimeSpan? timeout = null,
+        IEnumerable<TimeSpan>? intervals = null,
+        string because = "", params object[] becauseArgs)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        AddRetryBlockStep(() => block(_locator), timeout, intervals, new Because(because, becauseArgs));
+        return this;
+    }
 }

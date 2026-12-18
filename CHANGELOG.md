@@ -1,9 +1,110 @@
 # Changelog
 
 What changed in each release of Bromine.Playwright.Extensions. The package minor version tracks the
-Playwright minor version (Playwright 1.59 → 1.3.0, 1.65 → 1.9.0). Each entry lists the new APIs,
+Playwright minor version (Playwright 1.59 → 1.3.0, 1.66 → 1.10.0). Each entry lists the new APIs,
 the caveats found while testing that Playwright release, its breaking changes, and what was
 intentionally not wrapped.
+
+## [1.10.0] — 2026-12-18
+
+Requires **Microsoft.Playwright 1.66.1+**. Playwright 1.66: retry blocks, plus helpers for APIs the
+release notes don't mention.
+
+```csharp
+using Bromine.Playwright.Extensions.Assertions;
+using Bromine.Playwright.Extensions.Configuration;
+using Bromine.Playwright.Extensions.Extensions;
+
+// Retry blocks — wrap Expect(callback).ToPassAsync(); use the existing .Should() chains inside.
+// An IAPIResponse never changes, so the request is re-sent on every attempt.
+await request.Should().EventuallyRespondAsync(
+    r => r.GetAsync("/api/status"),
+    res => res.Should().BeOKAsync().BodyContainsAsync("ready"),
+    timeout: TimeSpan.FromSeconds(60));
+
+await request.Should().AllPassAsync(async r =>
+{
+    var users = await r.GetAsync("/api/users");
+    await users.Should().BeOKAsync().BodyContainsAsync("Alice");
+}, intervals: [TimeSpan.FromMilliseconds(500)]);
+
+await page.Should().AllPassAsync(async p =>
+{
+    await p.Locator("#refresh").ClickAsync();
+    await p.Locator(".row").Should().HaveCountAsync(3);
+});
+await page.Locator("#status").Should().AllPassAsync(async l => { /* … */ });
+
+PlaywrightDefaults.ToPassTimeout = 60_000;   // default 30s → SetDefaultExpectToPassTimeout
+
+// Page errors since the last navigation (PageErrorsAsync filter)
+await page.Should().Not.HavePageErrorsAsync(sinceNavigationOnly: true);
+
+// Context and page
+var watcher = await context.NewBackgroundPageAsync();           // NewPageAsync(Background = true)
+await context.UseHttpCredentialsAsync("bob", "pw");             // SetHTTPCredentialsAsync, mid-test
+await context.StartHarRecordingWithResourcesAsync("net.har", "net-bodies");
+
+// Aria snapshot as JSON
+JsonElement nodes = await page.GetAriaSnapshotJsonAsync(boxes: true);
+JsonElement form = await page.Locator("form").GetAriaSnapshotJsonAsync();
+
+// WebSocket text frames
+string reply = await ws.RunAndWaitForTextReceivedAsync(() => page.ClickAsync("#send"), "ack");
+string sent = await ws.WaitForTextSentAsync("subscribe");
+```
+
+Retry semantics: `AllPassAsync` / `EventuallyRespondAsync` re-run the whole block until it completes
+without throwing, waiting `intervals` between attempts (Playwright's default: 100, 250, 500, 1000 ms,
+then 1000 ms). The block timeout defaults to `PlaywrightDefaults.ToPassTimeout` (30 s), separate from
+`AssertionTimeout`. Each inner assertion still waits up to `AssertionTimeout` per attempt, so pass a
+short timeout to inner assertions when the block's own action is what needs repeating. The failure
+is the last attempt's exception, with `because` prepended. Retry blocks cannot be negated (`Not`
+throws `NotSupportedException`); negate the assertions inside the block. `EventuallyRespondAsync`
+disposes each attempt's response.
+
+### Caveats found while testing 1.66
+
+Verified against Microsoft.Playwright 1.66.1 on Chromium, Firefox and WebKit, in Debug and Release,
+and headed on Chromium:
+
+| API | Status |
+|---|---|
+| Assertion failure messages | Not in the release notes. The text changed from `Locator expected to be visible` to `Expect(locator).ToBeVisibleAsync() failed` (and similarly for every matcher). Tests matching on message text need updating; the exception type is unchanged. |
+| `ILocator`/`IPage.AriaSnapshotJSONAsync` | Not in the release notes. Works; `Depth` is ignored except in `AriaSnapshotMode.Ai`, as for the text snapshot. |
+| `IWebSocket.WaitForFrameReceived/SentAsync`, `RunAndWaitFor…` | Not in the release notes. Work. A plain wait misses a frame that arrived before it started; use the `RunAndWaitFor…` forms. |
+| `IBrowserContext.SetHTTPCredentialsAsync` | Not in the release notes. Works, including per-origin lists. |
+| `PageErrorsAsync(PagePageErrorsOptions { Filter })` | Not in the release notes. Works. |
+| `TracingStartHarOptions.ResourcesDir` | Not in the release notes. Works. |
+| `BrowserContextNewPageOptions.Background` | Headless, every page reports `visible` and focused, so the option has no observable effect there. |
+| `Expect(callback).ToPassAsync()` | Throws `PlaywrightAssertionException` with the last attempt's exception as `InnerException`. |
+
+### Breaking changes in Playwright 1.66
+
+- Assertion failure messages changed format (see above).
+- Event handlers, route handlers, bindings and wait predicates run on a dedicated thread per
+  connection, without the caller's `ExecutionContext`. Don't block on Playwright calls inside them
+  (`.Result`, `.Wait()`), and capture `AsyncLocal` / NUnit `TestContext` before registering. This
+  library's own handlers don't block or use either.
+- `IPlaywrightAssertions` was removed; use the static `Assertions.Expect`. Not used by this library.
+- `Locator.WaitForFunctionAsync` awaits a promise returned by the predicate.
+- Aria snapshots add `[required]` to required controls, and `<option>`/`<optgroup>` names use their
+  `label` attribute; `MatchAriaSnapshotAsync` expectations may need updating. AI-mode snapshots
+  shorten link URLs relative to the document base URI.
+- Cookies added with `Url` get the RFC 6265 default path (`/api/login` → `/api`), which affects the
+  `SetCookieAsync` helpers that take a URL. Pass `Path` explicitly for a specific scope.
+
+### Intentionally not wrapped from 1.66
+
+- `ConnectOverCDPAsync("extension://…")` / `remote-debugging://` URLs — need a human to pick tabs
+  in the Playwright Extension, or an already-running user browser
+- `BrowserTypeConnectOptions.LaunchOptions` (`ConnectLaunchOptions`) — only applies to a remote
+  launch server; this library's builder launches browsers locally
+- `ICDPSession.AnyEvent` — CDP sessions are outside this library's scope
+- MP4 screencasts — no new API: pass a `.mp4` path to the existing `StartScreencastAsync` /
+  `RecordScreencastAsync` (Chromium only)
+- Test-runner base class changes (`PLAYWRIGHT_BROWSER`, `MaxBrowsersPerWorker`) — apply to
+  `Microsoft.Playwright.NUnit`/`MSTest`/`xUnit`, which this library doesn't depend on
 
 ## [1.9.0] — 2026-12-11
 

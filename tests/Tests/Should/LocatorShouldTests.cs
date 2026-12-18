@@ -206,7 +206,7 @@ public class LocatorShouldTests : TestBase
         var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().ContainTextAsync("Goodbye", because:"it should contain the word 'Goodbye'"));
 
-        Assert.That(ex!.Message, Does.Contain("expected to contain text"));
+        Assert.That(ex!.Message, Does.Contain("Expect(locator).ToContainTextAsync(expected) failed"));
     }
 
     // ───────────────────────── Value ─────────────────────────
@@ -550,7 +550,7 @@ public class LocatorShouldTests : TestBase
                 .BeVisibleAsync()       // fails — should stop here
                 .BeEnabledAsync());     // should never run
 
-        Assert.That(ex!.Message, Does.Contain("Locator expected to be visible"));
+        Assert.That(ex!.Message, Does.Contain("Expect(locator).ToBeVisibleAsync() failed"));
     }
 
     [Test]
@@ -561,7 +561,7 @@ public class LocatorShouldTests : TestBase
         var ex = Assert.ThrowsAsync<PlaywrightAssertionException>(
             async () => await locator.Should().BeVisibleAsync());
 
-        Assert.That(ex!.Message, Does.Contain("Locator expected to be visible"));
+        Assert.That(ex!.Message, Does.Contain("Expect(locator).ToBeVisibleAsync() failed"));
     }
 }
 
