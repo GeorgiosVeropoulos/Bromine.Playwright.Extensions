@@ -182,10 +182,65 @@ public class Playwright166ExtensionsTests(BrowserType browser) : TestBase(browse
     {
         var ws = await OpenEchoSocketAsync();
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextReceivedAsync(null));
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextSentAsync(null));
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextReceivedAsync(() => Task.CompletedTask, null));
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextSentAsync(() => Task.CompletedTask, null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextReceivedAsync((string)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextSentAsync((string)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextReceivedAsync(() => Task.CompletedTask, (string)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextSentAsync(() => Task.CompletedTask, (string)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextReceivedAsync((Func<string, bool>)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.WaitForTextSentAsync((Func<string, bool>)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextReceivedAsync(() => Task.CompletedTask, (Func<string, bool>)null));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await ws.RunAndWaitForTextSentAsync(() => Task.CompletedTask, (Func<string, bool>)null));
+    }
+
+    [Test]
+    public async Task RunAndWaitForTextReceivedAsync_WithMatch_ShouldSkipFramesThatDontMatch()
+    {
+        var ws = await OpenEchoSocketAsync();
+
+        var reply = await ws.RunAndWaitForTextReceivedAsync(
+            () => Page.EvaluateAsync("() => { window.__ws.send('Status: pending'); window.__ws.send('STATUS: READY'); }"),
+            text => text.Contains("ready", StringComparison.OrdinalIgnoreCase));
+
+        Assert.That(reply, Is.EqualTo("echo:STATUS: READY"));
+    }
+
+    [Test]
+    public async Task RunAndWaitForTextSentAsync_WithMatch_ShouldAcceptARegex()
+    {
+        var ws = await OpenEchoSocketAsync();
+        var orderId = new System.Text.RegularExpressions.Regex(@"^order-\d+$");
+
+        var sent = await ws.RunAndWaitForTextSentAsync(
+            () => Page.EvaluateAsync("() => { window.__ws.send('order-abc'); window.__ws.send('order-42'); }"),
+            orderId.IsMatch);
+
+        Assert.That(sent, Is.EqualTo("order-42"));
+    }
+
+    [Test]
+    public async Task WaitForTextReceivedAsync_WithMatch_ShouldSeeAFrameArrivingLater()
+    {
+        var ws = await OpenEchoSocketAsync();
+        await Page.EvaluateAsync("() => setTimeout(() => window.__ws.send('later-7'), 300)");
+
+        var reply = await ws.WaitForTextReceivedAsync(text => text.EndsWith("-7"));
+
+        Assert.That(reply, Is.EqualTo("echo:later-7"));
+    }
+
+    [Test]
+    public async Task WaitForTextSentAsync_WithMatch_ShouldSurfaceAnExceptionFromTheMatch()
+    {
+        var ws = await OpenEchoSocketAsync();
+        await Page.EvaluateAsync("() => setTimeout(() => window.__ws.send('boom'), 200)");
+
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await ws.WaitForTextSentAsync(_ => throw new InvalidOperationException("bad match"), timeoutMs: 3_000));
+
+        Assert.That(ex!.Message, Is.EqualTo("bad match"));
+        Assert.That(timer.ElapsedMilliseconds, Is.LessThan(2_500), "the exception should end the wait, not the timeout");
     }
 
     [Test]

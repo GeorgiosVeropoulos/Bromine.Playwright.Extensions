@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace Bromine.Playwright.Extensions.Extensions;
 
 /// <summary>
-/// Cookie helpers for <see cref="IAPIRequestContext"/>, mirroring the page-level ones in
+/// Cookie and retry helpers for <see cref="IAPIRequestContext"/>; the cookie ones mirror the page-level ones in
 /// <see cref="PageExtensions"/>. Built on the cookie API Playwright 1.64 added to request contexts.
 /// <para>
 /// A context's own <c>APIRequest</c> shares cookies with the browser context, so these also read
@@ -81,5 +81,13 @@ public static class APIRequestContextExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cookieName);
         return request.ClearCookiesAsync(new APIRequestContextClearCookiesOptions { Name = cookieName });
+    }
+
+    /// <summary>Start a retry: <c>await request.Send(r => r.GetAsync(url)).Until(res => res.Should().BeOKAsync())</c> re-sends until the response passes and returns it. Nothing is sent until awaited.</summary>
+    public static ResponseRetryBuilder Send(this IAPIRequestContext request, Func<IAPIRequestContext, Task<IAPIResponse>> send)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(send);
+        return new ResponseRetryBuilder(request, send);
     }
 }

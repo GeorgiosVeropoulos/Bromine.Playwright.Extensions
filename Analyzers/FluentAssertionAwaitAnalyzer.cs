@@ -102,8 +102,18 @@ public sealed class FluentAssertionAwaitAnalyzer : DiagnosticAnalyzer
         }
     }
 
+    // Non-FluentBase builders that do nothing until awaited.
+    private static readonly ImmutableHashSet<string> MustAwaitTypes = ImmutableHashSet.Create("ResponseRetryBuilder", "ResponseRetry");
+
     private static bool IsFluentBaseType(ITypeSymbol? type)
     {
+        if (type is INamedTypeSymbol { IsGenericType: false } builder &&
+            MustAwaitTypes.Contains(builder.Name) &&
+            GetFullNamespace(builder) == "Bromine.Playwright.Extensions.Extensions")
+        {
+            return true;
+        }
+
         while (type != null)
         {
             if (type is INamedTypeSymbol named &&

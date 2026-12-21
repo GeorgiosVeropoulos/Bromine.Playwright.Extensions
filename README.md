@@ -19,7 +19,7 @@ dotnet add package Bromine.Playwright.Extensions
 Or add to your `.csproj`:
 
 ```xml
-<PackageReference Include="Bromine.Playwright.Extensions" Version="1.10.0" />
+<PackageReference Include="Bromine.Playwright.Extensions" Version="1.10.1" />
 ```
 
 ---
@@ -358,7 +358,7 @@ The `.nupkg` includes the library DLL, XML docs, and the bundled Roslyn analyzer
 dotnet nuget add source /path/to/nupkgs --name LocalBromine
 
 # Install
-dotnet add package Bromine.Playwright.Extensions --version 1.10.0
+dotnet add package Bromine.Playwright.Extensions --version 1.10.1
 ```
 
 ---
