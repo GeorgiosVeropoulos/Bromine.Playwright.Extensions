@@ -5,6 +5,41 @@ Playwright minor version (Playwright 1.59 → 1.3.0, 1.66 → 1.10.0). Each entr
 the caveats found while testing that Playwright release, its breaking changes, and what was
 intentionally not wrapped.
 
+## [1.10.1] — 2026-12-21
+
+Still requires **Microsoft.Playwright 1.66.1+**. Additive only.
+
+```csharp
+using Bromine.Playwright.Extensions.Extensions;
+
+// Retry until the response passes, then keep it: the passing response is returned undisposed,
+// and every failed attempt's response is disposed.
+var response = await request
+    .Send(r => r.GetAsync("/api/orders/42"))
+    .Until(res => res.Should().BeOKAsync().BodyContainsAsync("\"status\":\"shipped\""))
+    .Within(TimeSpan.FromSeconds(60))
+    .Every(TimeSpan.FromMilliseconds(500));
+var order = await response.JsonAsync();
+
+// WebSocket waits take a match function as well as a substring
+string ready = await ws.RunAndWaitForTextReceivedAsync(
+    () => page.ClickAsync("#connect"),
+    text => text.Contains("ready", StringComparison.OrdinalIgnoreCase));
+string id = await ws.WaitForTextSentAsync(new Regex(@"^order-\d+$").IsMatch);
+```
+
+- `request.Send(…).Until(…)` sends nothing until awaited, and awaiting it twice returns the same
+  response without re-sending. `Within` and `Every` are optional: the defaults are
+  `PlaywrightDefaults.ToPassTimeout` and Playwright's 100, 250, 500, 1000 ms intervals.
+  `Until` also takes an async assertion (`async res => { … }`).
+- The unawaited-chain analyzer covers the builder: an unawaited `request.Send(…)` chain is error
+  BROE001, and storing one in a variable is warning BROW201.
+- An exception thrown by a WebSocket match function ends the wait at once with that exception,
+  rather than running to the timeout. Binary frames are never passed to the match function.
+- A literal `null` passed as the WebSocket search argument is now ambiguous between the substring
+  and match-function overloads. Such calls always threw `ArgumentNullException` anyway; cast to
+  `(string)` or `(Func<string, bool>)` if you need one.
+
 ## [1.10.0] — 2026-12-18
 
 Requires **Microsoft.Playwright 1.66.1+**. Playwright 1.66: retry blocks, plus helpers for APIs the

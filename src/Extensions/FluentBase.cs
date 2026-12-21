@@ -110,20 +110,8 @@ public class FluentBase<TSelf> : ICriticalNotifyCompletion where TSelf : FluentB
             throw new NotSupportedException(
                 $"{caller} cannot be negated: \"the block never passes\" is not something a retry can prove. Negate the assertions inside the block instead.");
         }
-        if (timeout < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "Timeout cannot be negative; use TimeSpan.Zero for no timeout.");
-
-        // Snapshot now, so a caller mutating its list later can't change a queued step.
-        var intervalsMs = intervals?.Select(i => i < TimeSpan.Zero
-                ? throw new ArgumentOutOfRangeException(nameof(intervals), i, "Intervals cannot be negative.")
-                : (int)i.TotalMilliseconds)
-            .ToList();
-
-        AddStep(() => Microsoft.Playwright.Assertions.Expect(block).ToPassAsync(new FunctionAssertionsToPassOptions
-        {
-            Timeout = timeout is { } t ? (float)t.TotalMilliseconds : null,
-            Intervals = intervalsMs
-        }), because);
+        var options = RetryBlock.Options(timeout, intervals);
+        AddStep(() => RetryBlock.RunAsync(block, options), because);
     }
 
     protected ILocatorAssertions Expect(ILocator locator) => Microsoft.Playwright.Assertions.Expect(locator);
